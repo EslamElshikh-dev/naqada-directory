@@ -48,16 +48,17 @@ const historical = [listing('old-1', places[0].name, categories[0].name, '2026-0
 const current = [listing('new-1', places[1].name, categories[1].name, '2026-12-01'), listing('new-2', places[1].name, categories[1].name, '2026-11-30'), listing('guide-1', places[2].name, categories[2].name, '2026-12-02')];
 const article = name => name === places[2].name ? { modifiedAt: '2026-09-04', seoTitle: 'دليل موضع موثق', description: 'مادة محلية موثقة' } : null;
 
-function harness(businesses) {
+function harness(businesses, { people = [], stories = [] } = {}) {
   const load = loader({
     '@/lib/data': { categories, localities: places, canonicalLocalityName: actual('./lib/data').canonicalLocalityName, getLocalityBySlug: slug => places.find(item => item.slug === slug), getCategoryBySlug: slug => categories.find(item => item.slug === slug) },
     '@/lib/curated-content': { getPublicBusinessCatalog: async () => ({ businesses, directoryBusinesses: businesses }) },
     '@/lib/auth/moderator': { getPublicCurated: async () => [] },
-    '@/lib/article-content': { getPublicEditorialPosts: async () => [], getPublicRoleModels: async () => [] },
+    '@/lib/article-content': { getPublicEditorialPosts: async () => [], getPublicRoleModels: async () => stories },
     '@/lib/article-document': { readArticleDocument: () => null },
     '@/lib/village-articles': { getVillageArticle: article },
     '@/lib/activity-landings': { activityLandings: landings, getBusinessesForActivity: (item, source = historical) => activity.getBusinessesForActivity(item, source) },
-    '@/lib/knowledge': { indexableKnowledgePlaces: [], indexableKnowledgeHeritage: [], indexableKnowledgePeople: [], primaryKnowledgeContributor: { slug: 'source' } },
+    '@/lib/knowledge': { indexableKnowledgePlaces: [], indexableKnowledgeHeritage: [], indexableKnowledgePeople: people, primaryKnowledgeContributor: { slug: 'source' }, knowledgePlaceForLocality: () => undefined, publishedKnowledgePeopleForLocality: name => people.filter(person => person.placeTags.includes(name)) },
+    '@/lib/local-entity-links': { roleModelsForLocality: (items, name) => items.filter(person => person.locality === name) },
     '@/lib/owner-listings': { getPublishedOwnerListings: async () => [] },
     '@/lib/home-content': date,
     '@/lib/site': site,
@@ -116,4 +117,26 @@ test('empty categories are noindex while a one-listing category remains availabl
 test('homepage modification dates ignore missing and invalid listing dates', () => {
   const baseline = date.getHomeLastModified([], []);
   assert.equal(date.getHomeLastModified([], [], [{ checked: null }, { checked: 'invalid' }]).getTime(), baseline.getTime());
+});
+
+test('public document changes update sitemap dates without re-dating untouched listing and activity content', async () => {
+  const entries = await harness(historical.map(item => ({ ...item, checked: '2026-09-02' }))).sitemap();
+  const byPath = new Map(entries.map(entry => [new URL(entry.url).pathname, entry]));
+  for (const path of ['/directory/', '/directory/old/', '/villages/old-place/', '/villages/guide-place/']) {
+    assert.equal(byPath.get(path).lastModified.toISOString(), '2026-11-28T03:08:54.000Z', path);
+  }
+  assert.equal(byPath.get('/villages/').lastModified.toISOString(), '2026-11-29T02:51:41.000Z');
+  for (const path of ['/listing/old-1/', '/activities/old/']) {
+    assert.equal(byPath.get(path).lastModified.toISOString(), '2026-09-02T00:00:00.000Z', path);
+  }
+});
+
+test('locality dates include changes to the biographies and stories actually linked in that locality', async () => {
+  const people = [{ name: 'نبذة موثقة', slug: 'person', placeTags: [places[0].name], modifiedAt: '2026-11-30' }];
+  const stories = [{ name: 'قصة موثقة', slug: 'story', locality: places[2].name, modifiedAt: '2026-10-16' }];
+  const entries = await harness(historical, { people, stories }).sitemap();
+  const byPath = new Map(entries.map(entry => [new URL(entry.url).pathname, entry]));
+  assert.equal(byPath.get('/villages/old-place/').lastModified.toISOString(), '2026-11-30T00:00:00.000Z');
+  assert.equal(byPath.get('/villages/guide-place/').lastModified.toISOString(), '2026-11-29T02:51:41.000Z');
+  assert.equal(byPath.get('/role-models/story/').lastModified.toISOString(), '2026-11-29T02:51:41.000Z');
 });
