@@ -46,11 +46,16 @@ for (const record of published) {
   for (const source of reviews[record.id].sourceReferences) assert.ok(biography.html.includes(source.title), source.title);
   biographyResults.push({ path: decodeURIComponent(path), name: record.name, status: 200, noindex: false, homepageLink: true, sitemap: true });
 }
-const pending = records.find(record => record.id === 'person-005');
-const pendingPath = '/knowledge/people/' + encodeURIComponent(pending.slug) + '/';
-const reference = await page(pendingPath);
-assert.equal(reference.noindex, true, 'Unreviewed references remain excluded');
-assert.ok(!sitemapPaths.has(normalizedPath(pendingPath)), 'Unreviewed reference entered sitemap');
+const pendingRecords = records.filter(record => reviews[record.id]?.editorialStatus !== 'published');
+assert.ok(pendingRecords.length, 'At least one source-only reference must remain excluded');
+assert.ok(pendingRecords.some(record => record.id === 'person-012'), 'The unapproved biography must remain pending');
+assert.ok(pendingRecords.some(record => record.id === 'person-057'), 'The duplicate record must remain pending');
+for (const pending of pendingRecords) {
+  const pendingPath = '/knowledge/people/' + encodeURIComponent(pending.id === 'person-057' ? 'دسوقي-الخطاري-فن-الواو' : pending.slug) + '/';
+  const reference = await page(pendingPath);
+  assert.equal(reference.noindex, true, 'Unreviewed references remain excluded: ' + pending.id);
+  assert.ok(!sitemapPaths.has(normalizedPath(pendingPath)), 'Unreviewed reference entered sitemap: ' + pending.id);
+}
 const villagesCollection = villages.schemas.find(item => item['@type'] === 'CollectionPage');
 const localityEntries = villagesCollection.mainEntity.itemListElement;
 const localities = [];

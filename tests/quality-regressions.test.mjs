@@ -203,13 +203,19 @@ test('reviewed biographies expose source-backed copy while source-only names sta
   assert.equal(knowledge.isKnowledgeRecordIndexable(researcher), true);
   assert.ok(researcher.alternateNames.includes('مأمون حمزة محمود فندي'));
   assert.ok(!researcher.professionTags.includes('طبيب/أكاديمي'));
-  assert.equal(knowledge.isKnowledgeRecordIndexable(knowledge.getKnowledgePerson('محمد-بن-إدريس-القمولي')), false);
+  assert.equal(knowledge.isKnowledgeRecordIndexable(knowledge.getKnowledgePerson('محمد-بن-إدريس-القمولي')), true);
+  for (const slug of ['محمد-بن-إسماعيل-النقادي', 'دسوقي-الخطاري-فن-الواو']) {
+    assert.equal(knowledge.isKnowledgeRecordIndexable(knowledge.getKnowledgePerson(slug)), false);
+  }
 });
 
 test('published biographies connect only to their explicitly reviewed locality', () => {
   assert.deepEqual(Array.from(knowledge.publishedKnowledgePeopleForLocality('نجع كوم الضبع'), p => p.name).sort(), ['الطيب أديب', 'مأمون فندي'].sort());
   assert.deepEqual(Array.from(knowledge.publishedKnowledgePeopleForLocality('الخطارة'), p => p.name), ['دسوقي الخطاري']);
   assert.equal(knowledge.publishedKnowledgePeopleForLocality('بشلاو').length, 0);
+  for (const ambiguous of ['الصدر', 'المصري', 'دراو']) {
+    assert.equal(knowledge.publishedKnowledgePeopleForLocality(ambiguous).length, 0, ambiguous);
+  }
 });
 
 test('story place links reject ambiguous village labels and district-only context', () => {
