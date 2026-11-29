@@ -1,11 +1,14 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import type { RoleModel } from '@/lib/role-models';
+import { EntityDiscovery } from '@/components/entity-discovery';
+import { localityForRoleModel } from '@/lib/local-entity-links';
 import { absoluteUrl, jsonLdStringify, siteConfig } from '@/lib/site';
 import styles from '../role-models.module.css';
 
 export function RoleModelStory({ person }: { person: RoleModel }) {
   const url = absoluteUrl('/role-models/' + person.slug);
+  const locality = localityForRoleModel(person);
   const story = {
     '@context': 'https://schema.org',
     '@graph': [
@@ -112,6 +115,11 @@ export function RoleModelStory({ person }: { person: RoleModel }) {
             {person.additionalSources?.map((source) => <a key={source.url} href={source.url} target="_blank" rel="noopener noreferrer external">{source.label} <span aria-hidden="true">↗</span></a>)}
             {person.rewrittenBy && <p>تمت إعادة الصياغة بواسطة | {person.rewrittenBy}</p>}
           </section>
+          <EntityDiscovery id="story-local-discovery-title" title="كمّل حكايتك مع نقادة" links={[
+            ...(locality ? [{ name: `دليل ${locality.name} في نقادة`, href: `/villages/${encodeURIComponent(locality.slug)}/`, context: 'معلومات المكان والخدمات المنشورة فيه' }] : []),
+            { name: 'أعلام وشخصيات نقادة', href: '/knowledge/people/', context: 'السجل المرجعي للعلماء والشعراء والشخصيات' },
+            { name: 'نماذج مشرفة من أهل نقادة', href: '/role-models/', context: 'قصص أخرى منشورة بمصادرها' },
+          ]} />
           <div className={styles.articleEnd}><Link prefetch={false} href="/role-models">شوف نماذج مشرفة تانية <span aria-hidden="true">←</span></Link></div>
         </div>
         <aside className={styles.articleSide} aria-label="معلومات عن المقال">

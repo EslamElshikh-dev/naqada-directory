@@ -190,6 +190,39 @@ test('reference-only people and heritage stay available while excluded from inde
   }
 });
 
+test('reviewed biographies expose source-backed copy while source-only names stay pending', () => {
+  for (const person of knowledge.indexableKnowledgePeople) {
+    assert.equal(person.editorialStatus, 'published');
+    assert.ok(person.summary?.trim());
+    assert.ok(person.sections?.length >= 2);
+    assert.ok(person.sourceReferences?.length >= 2);
+    assert.ok(person.sourceReferences.every(reference => new URL(reference.url).protocol === 'https:'));
+    assert.ok(Number.isFinite(Date.parse(person.modifiedAt)));
+  }
+  const researcher = knowledge.getKnowledgePerson('مأمون-فندي');
+  assert.equal(knowledge.isKnowledgeRecordIndexable(researcher), true);
+  assert.ok(researcher.alternateNames.includes('مأمون حمزة محمود فندي'));
+  assert.ok(!researcher.professionTags.includes('طبيب/أكاديمي'));
+  assert.equal(knowledge.isKnowledgeRecordIndexable(knowledge.getKnowledgePerson('محمد-بن-إدريس-القمولي')), false);
+});
+
+test('published biographies connect only to their explicitly reviewed locality', () => {
+  assert.deepEqual(Array.from(knowledge.publishedKnowledgePeopleForLocality('نجع كوم الضبع'), p => p.name).sort(), ['الطيب أديب', 'مأمون فندي'].sort());
+  assert.deepEqual(Array.from(knowledge.publishedKnowledgePeopleForLocality('الخطارة'), p => p.name), ['دسوقي الخطاري']);
+  assert.equal(knowledge.publishedKnowledgePeopleForLocality('بشلاو').length, 0);
+});
+
+test('story place links reject ambiguous village labels and district-only context', () => {
+  const { localityForRoleModel, roleModelsForLocality } = loadModule('./lib/local-entity-links');
+  const explicit = { name: 'قصة منشورة', locality: 'بشلاو · مركز نقادة · قنا' };
+  const ambiguous = { name: 'مكان يحتاج توضيحًا', locality: 'الأوسط قمولا بشلاو · مركز نقادة' };
+  const district = { name: 'على مستوى المركز', locality: 'مركز نقادة · قنا' };
+  assert.equal(localityForRoleModel(explicit)?.name, 'بشلاو');
+  assert.equal(localityForRoleModel(ambiguous), undefined);
+  assert.equal(localityForRoleModel(district), undefined);
+  assert.deepEqual(Array.from(roleModelsForLocality([explicit, ambiguous, district], 'بشلاو'), p => p.name), ['قصة منشورة']);
+});
+
 test('robots permits public listing photos while keeping other API paths excluded', () => {
   const rules = robots().rules;
   const allows = [].concat(rules.allow || []);

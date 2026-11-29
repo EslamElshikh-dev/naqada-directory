@@ -7,10 +7,13 @@ import Link from 'next/link';
 import { notFound, permanentRedirect } from 'next/navigation';
 import { DirectoryExplorer } from '@/components/directory-explorer';
 import { BrandMark } from '@/components/brand-mark';
+import { EntityDiscovery } from '@/components/entity-discovery';
+import { getPublicRoleModels } from '@/lib/article-content';
+import { roleModelsForLocality } from '@/lib/local-entity-links';
 import { canonicalLocalityName, categories, getCanonicalLocalitySlugAlias, getLocalityBySlug, localities } from '@/lib/data';
 import { getPublicBusinessCatalog } from '@/lib/curated-content';
 import { publicBusinessHref } from '@/lib/business-links';
-import { aliasesForPlace, childrenForPlace, knowledgePeopleForLocality, knowledgePlaceForLocality, primaryKnowledgeContributor, sourceById } from '@/lib/knowledge';
+import { aliasesForPlace, childrenForPlace, knowledgePeopleForLocality, knowledgePlaceForLocality, primaryKnowledgeContributor, publishedKnowledgePeopleForLocality, sourceById } from '@/lib/knowledge';
 import { absoluteUrl, buildPageMetadata, isSafeExternalUrl, jsonLdStringify, siteConfig } from '@/lib/site';
 import { getVillageArticle, villageArticleAuthor } from '@/lib/village-articles';
 import styles from './article.module.css';
@@ -58,7 +61,11 @@ export default async function LocalityPage({ params, searchParams }: Props) {
   if (canonicalAlias) permanentRedirect(`/villages/${encodeURIComponent(canonicalAlias)}/${directoryQuerySuffix(await searchParams)}`);
   const locality = getLocalityBySlug(slug);
   if (!locality) notFound();
-  const { businesses, directoryBusinesses } = await getPublicBusinessCatalog();
+  const [{ businesses, directoryBusinesses }, publicPeople] = await Promise.all([
+    getPublicBusinessCatalog(),
+    getPublicRoleModels().catch(() => { console.error('LOCALITY_PUBLIC_PEOPLE_UNAVAILABLE'); return []; }),
+  ]);
+  const localStories = roleModelsForLocality(publicPeople, locality.name);
   const article = getVillageArticle(locality.name);
   const scoped = businesses.filter((item) => canonicalLocalityName(item.locality) === locality.name);
   const scopedDirectory = directoryBusinesses.filter((item) => canonicalLocalityName(item.locality) === locality.name);
@@ -78,6 +85,7 @@ export default async function LocalityPage({ params, searchParams }: Props) {
   const knowledgeAliases = knowledgePlace ? aliasesForPlace(knowledgePlace.name).slice(0, 8) : [];
   const knowledgeChildren = knowledgePlace ? childrenForPlace(knowledgePlace.name).slice(0, 8) : [];
   const knowledgePeople = knowledgePeopleForLocality(knowledgePlace?.name || locality.name, 6);
+  const localBiographies = publishedKnowledgePeopleForLocality(knowledgePlace?.name || locality.name);
   const knowledgeSource = knowledgePlace ? sourceById(knowledgePlace.sourceId) : null;
   const hasHistoricStats = Boolean(knowledgePlace?.population1897 || knowledgePlace?.houses1897 || knowledgePlace?.population2014);
 
@@ -220,6 +228,11 @@ export default async function LocalityPage({ params, searchParams }: Props) {
             </div>
           </section>
         )}
+
+        <EntityDiscovery id="locality-people-title" title={`شخصيات وقصص مرتبطة بـ${locality.name}`} description="نبذات وقصص يُذكر فيها المكان صراحة، مع إتاحة المصادر داخل كل صفحة." links={[
+          ...localStories.map(person => ({ name: person.name, href: `/role-models/${person.slug}/`, context: person.shortTitle })),
+          ...localBiographies.map(person => ({ name: person.name, href: `/knowledge/people/${encodeURIComponent(person.slug)}/`, context: person.professionTags.join(' · ') })),
+        ]} />
 
         {article && (
           <article id="village-article" className={styles.article}>

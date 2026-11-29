@@ -11,6 +11,7 @@ import { HomeSmartSearch } from '@/components/home-smart-search';
 import { HomeHeroImage } from '@/components/home-hero-image';
 import { DeferredSiteReviews as SiteReviews } from '@/components/deferred-site-reviews';
 import { BrandMark } from '@/components/brand-mark';
+import { EntityDiscovery } from '@/components/entity-discovery';
 import { DeferredRoleModelFeature as RoleModelFeature } from '@/components/role-model-feature-placeholder';
 import { activityLandings, getBusinessesForActivity } from '@/lib/activity-landings';
 import { localities, meta, officialLocalities } from '@/lib/data';
@@ -20,7 +21,7 @@ import { getActivityMedia } from '@/lib/category-media';
 import { getPublicBusinessCatalog } from '@/lib/curated-content';
 import { publicBusinessHref } from '@/lib/business-links';
 import { localitiesWithPublicCounts } from '@/lib/public-localities';
-import { knowledgeHeritage, knowledgePeople, knowledgePlaces, primaryKnowledgeContributor } from '@/lib/knowledge';
+import { indexableKnowledgePeople, knowledgeHeritage, knowledgePeople, knowledgePlaces, primaryKnowledgeContributor } from '@/lib/knowledge';
 import { absoluteUrl, jsonLdStringify, siteConfig } from '@/lib/site';
 import { priorityActivityNames, priorityLocalityNames } from '@/lib/seo-priorities';
 import { villageArticleAuthor } from '@/lib/village-articles';
@@ -64,7 +65,10 @@ export const revalidate = 3600;
 export default async function HomePage() {
   // The directory's primary links and counts belong in the document itself.
   // Optional editorial sections can still stream independently below them.
-  const catalog = await getHomeCatalog();
+  const [catalog, publishedPeople] = await Promise.all([
+    getHomeCatalog(),
+    getPublicRoleModels().catch(() => { console.error('HOME_PUBLIC_PEOPLE_UNAVAILABLE'); return []; }),
+  ]);
   const priorityActivities = priorityActivityNames
     .map((name) => activityLandings.find((item) => item.name === name))
     .filter((item): item is (typeof activityLandings)[number] => Boolean(item));
@@ -77,9 +81,21 @@ export default async function HomePage() {
   const topLocalities = places.filter(item => official.has(item.name) && item.businessCount > 0).slice(0, 10);
   const priorityLocalities = priorityLocalityNames.map(name => places.find(item => item.name === name)).filter((item): item is typeof places[number] => Boolean(item));
   const featuredLocalityGuides = [...priorityLocalities, ...topLocalities.filter(item => !priorityLocalityNames.includes(item.name))].slice(0, 5);
+  const entityHubs = [
+    { name: 'قرى ونجوع نقادة', href: '/villages/', context: 'الدليل الحالي للأماكن والخدمات' },
+    { name: 'أعلام وشخصيات نقادة', href: '/knowledge/people/', context: 'العلماء والشعراء والأسماء الواردة في المصادر' },
+    { name: 'أسماء الأماكن في موسوعة نقادة', href: '/knowledge/places/', context: 'الأسماء التاريخية والتبعية كما وردت في المرجع' },
+    { name: 'نماذج مشرفة من أهل نقادة', href: '/role-models/', context: 'قصص منشورة ومصادر لكل حكاية' },
+  ];
+  const personLinks = [
+    ...publishedPeople.map(person => ({ name: person.name, href: `/role-models/${person.slug}/`, context: person.locality })),
+    ...indexableKnowledgePeople.map(person => ({ name: person.name, href: `/knowledge/people/${encodeURIComponent(person.slug)}/`, context: person.professionTags.join(' · ') })),
+  ];
   const discoveryLinks = [
     ...featuredActivities.map(activity => ({ name: activity.name, url: absoluteUrl(`/activities/${encodeURIComponent(activity.slug)}`) })),
     ...featuredLocalityGuides.map(item => ({ name: `دليل ${item.name}`, url: absoluteUrl(`/villages/${encodeURIComponent(item.slug)}`) })),
+    ...entityHubs.map(item => ({ name: item.name, url: absoluteUrl(item.href) })),
+    ...personLinks.map(item => ({ name: item.name, url: absoluteUrl(item.href) })),
   ];
   const collectionSchema = {
     '@context': 'https://schema.org',
@@ -179,6 +195,11 @@ export default async function HomePage() {
           </article>
         </div>
       </section>
+
+      <div className="shell">
+        <EntityDiscovery id="home-entity-guides-title" title="نقادة: المكان والناس" description="من مدينة نقادة إلى قراها ونجوعها، ومن أسماء الأماكن إلى أعلام البلد وقصص أهلها؛ اختار الباب اللي يوصّلك للمعلومة ومصدرها." links={entityHubs} />
+        <EntityDiscovery id="home-people-links-title" title="أسماء وقصص من نقادة" description="افتح النبذة أو القصة المنشورة باسم صاحبها، وتعرّف على المعلومات ومصادرها." links={personLinks} />
+      </div>
 
       <Suspense fallback={<HomeSectionStatus>جارٍ تحميل حكايات البلد…</HomeSectionStatus>}><HomeEditorial /></Suspense>
 

@@ -18,8 +18,9 @@ export const revalidate = 3600;
 
 export default async function VillagesPage() {
   const catalog = await getPublicBusinessCatalog();
-  const places = localitiesWithPublicCounts(localities, catalog.businesses);
-  const kinds = new Set(localities.map((item) => item.type)).size;
+  // The district label redirects to this hub; it is not a separate village.
+  const places = localitiesWithPublicCounts(localities, catalog.businesses).filter((item) => item.name !== 'مركز نقادة');
+  const kinds = new Set(places.map((item) => item.type)).size;
   const structuredData = {
     '@context': 'https://schema.org',
     '@type': 'CollectionPage',
@@ -29,8 +30,8 @@ export default async function VillagesPage() {
     about: { '@type': 'Place', name: 'مركز نقادة، محافظة قنا، مصر' },
     mainEntity: {
       '@type': 'ItemList',
-      numberOfItems: localities.length,
-      itemListElement: localities.map((item, index) => ({
+      numberOfItems: places.length,
+      itemListElement: places.map((item, index) => ({
         '@type': 'ListItem',
         position: index + 1,
         name: `دليل ${item.name}`,

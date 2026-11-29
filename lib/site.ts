@@ -7,12 +7,12 @@ const siteOrigin = configuredOrigin ? new URL(configuredOrigin).origin : 'https:
 if (!siteOrigin.startsWith('https://')) throw new Error('NEXT_PUBLIC_SITE_URL must use HTTPS');
 
 export const siteConfig = {
-  name: 'دليل نقادة | خدمات وأنشطة وقرى مركز نقادة بقنا',
+  name: 'دليل نقادة | القرى والنجوع والخدمات وأعلام نقادة',
   shortName: 'دليل نقادة',
   alternateNames: ['دليل مركز نقادة', 'دليل خدمات نقادة', 'موسوعة نقادة المحلية'],
   url: siteOrigin,
   locale: 'ar_EG',
-  description: 'دليل نقادة هو الدليل المحلي للخدمات والأنشطة والقرى والنجوع في مركز نقادة بمحافظة قنا، ويضم أطباء وصيدليات ومدارس ومطاعم ومحلات وروابط وصول مباشرة.',
+  description: 'دليل نقادة: تعرّف على مدينة ومركز نقادة بمحافظة قنا، وقرى نقادة ونجوعها وخدماتها، وأعلامها وشخصياتها وقصص أهلها، بمعلومات منسوبة إلى مصادرها وروابط مباشرة.',
   socialImage: siteOrigin + '/images/social/naqada-share-v2.jpg',
   logoImage: siteOrigin + '/app-icons/icon-192.png',
 };

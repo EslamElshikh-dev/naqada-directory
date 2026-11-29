@@ -3,7 +3,7 @@ import { allEditorialPosts } from './editorial-posts-all';
 import { roleModels } from './role-models';
 
 // Change this date when the homepage's own editorial copy changes.
-const homeCopyModifiedAt = '2026-11-28T00:00:00.000Z';
+const homeCopyModifiedAt = '2026-11-29T00:00:00+03:00';
 
 export function getHomeLastModified(posts = allEditorialPosts, people = roleModels, businesses: readonly { checked: string | null }[] = []) {
   const timestamps = [

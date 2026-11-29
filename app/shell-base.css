@@ -11,6 +11,10 @@ img,svg { display:block; max-width:100%; }
 .page-main { min-height:70vh; }
 .page-region { min-height:100svh; }
 .page-section { padding-block:24px; }
+.entity-discovery ul { padding:0; list-style:none; }
+.entity-discovery li { flex:1 1 240px; max-width:100%; }
+.entity-discovery a { width:100%; height:100%; text-align:start; }
+.entity-discovery strong { font-size:var(--fs-base); }
 .sr-only { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
 .skip-link { position:fixed; z-index:1000; inset-block-start:8px; inset-inline-start:12px; padding:10px 16px; border-radius:10px; background:var(--paper,#fffefb); color:var(--text-strong); transform:translateY(-160%); }
 .skip-link:focus { transform:translateY(0); }
