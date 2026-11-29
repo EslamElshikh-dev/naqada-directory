@@ -17,6 +17,7 @@ export const dynamic = 'force-dynamic';
 
 const fallbackDate = new Date('2026-09-04T00:00:00.000Z');
 const knowledgeDate = new Date('2026-10-20T00:00:00+03:00');
+const peopleDate = new Date(Math.max(knowledgeDate.getTime(), ...indexableKnowledgePeople.flatMap((person) => person.modifiedAt ? [Date.parse(person.modifiedAt)] : [])));
 
 function latestDate(items: Array<{ checked: string | null }>) {
   const timestamps = items.map((item) => item.checked ? Date.parse(item.checked) : Number.NaN).filter((value) => Number.isFinite(value));
@@ -49,9 +50,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { path: '/families' },
     { path: '/heritage' },
     { path: '/landmarks', lastModified: fallbackDate },
-    { path: '/knowledge', lastModified: knowledgeDate },
+    { path: '/knowledge', lastModified: peopleDate },
     { path: '/knowledge/places', lastModified: knowledgeDate },
-    { path: '/knowledge/people', lastModified: knowledgeDate },
+    { path: '/knowledge/people', lastModified: peopleDate },
     { path: '/knowledge/heritage', lastModified: knowledgeDate },
     { path: '/knowledge/references', lastModified: knowledgeDate },
     { path: '/knowledge/fieldwork', lastModified: knowledgeDate },
@@ -83,7 +84,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   return [
     ...baseRoutes.map(({ path, lastModified }) => ({ url: sitemapUrl(path), ...(lastModified ? { lastModified } : {}) })),
     ...indexableKnowledgePlaces.map((item) => ({ url: sitemapUrl(`/knowledge/places/${encodeURIComponent(item.slug)}`), lastModified: knowledgeDate })),
-    ...indexableKnowledgePeople.map((item) => ({ url: sitemapUrl(`/knowledge/people/${encodeURIComponent(item.slug)}`), lastModified: knowledgeDate })),
+    ...indexableKnowledgePeople.map((item) => ({ url: sitemapUrl(`/knowledge/people/${encodeURIComponent(item.slug)}`), lastModified: item.modifiedAt ? new Date(item.modifiedAt) : knowledgeDate })),
     ...indexableKnowledgeHeritage.map((item) => ({ url: sitemapUrl(`/knowledge/heritage/${encodeURIComponent(item.slug)}`), lastModified: knowledgeDate })),
     ...editorialPosts.map((post) => ({ url: sitemapUrl(`/blog/${encodeURIComponent(post.slug)}`), lastModified: new Date(post.modifiedAt) })),
     ...newArticles.map((post) => ({ url: sitemapUrl(`/blog/${encodeURIComponent(post.slug)}`), lastModified: new Date(post.updatedAt) })),
