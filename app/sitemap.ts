@@ -8,19 +8,27 @@ import { readArticleDocument } from '@/lib/article-document';
 import { siteConfig } from '@/lib/site';
 import { getVillageArticle } from '@/lib/village-articles';
 import { activityLandings, getBusinessesForActivity } from '@/lib/activity-landings';
-import { indexableKnowledgePlaces, indexableKnowledgeHeritage, indexableKnowledgePeople, primaryKnowledgeContributor } from '@/lib/knowledge';
+import { indexableKnowledgePlaces, indexableKnowledgeHeritage, indexableKnowledgePeople, knowledgePlaceForLocality, publishedKnowledgePeopleForLocality, primaryKnowledgeContributor } from '@/lib/knowledge';
 import { getPublishedOwnerListings } from '@/lib/owner-listings';
 import { getHomeLastModified } from '@/lib/home-content';
 import { localitiesWithPublicCounts } from '@/lib/public-localities';
+import { roleModelsForLocality } from '@/lib/local-entity-links';
 
 export const dynamic = 'force-dynamic';
 
 const fallbackDate = new Date('2026-09-04T00:00:00.000Z');
 const knowledgeDate = new Date('2026-10-20T00:00:00+03:00');
+// Actual releases that changed initial document content and visible links.
+// PR #225: server-rendered public directory documents; PR #226: entity discovery.
+const publicDirectoryDocumentDate = new Date('2026-11-28T03:08:54.000Z');
+const localEntityDocumentDate = new Date('2026-11-29T02:51:41.000Z');
 const peopleDate = new Date(Math.max(knowledgeDate.getTime(), ...indexableKnowledgePeople.flatMap((person) => person.modifiedAt ? [Date.parse(person.modifiedAt)] : [])));
 
-function latestDate(items: Array<{ checked: string | null }>) {
-  const timestamps = items.map((item) => item.checked ? Date.parse(item.checked) : Number.NaN).filter((value) => Number.isFinite(value));
+function latestDate(items: Array<{ checked: string | null }>, ...documentDates: Array<Date | string | undefined>) {
+  const timestamps = [
+    ...items.map((item) => item.checked ? Date.parse(item.checked) : Number.NaN),
+    ...documentDates.map(value => value instanceof Date ? value.getTime() : value ? Date.parse(value) : Number.NaN),
+  ].filter(Number.isFinite);
   return timestamps.length ? new Date(Math.max(...timestamps)) : fallbackDate;
 }
 
@@ -39,14 +47,14 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const latestEditorialDate = editorialPosts.length ? new Date(Math.max(...editorialPosts.map((post) => Date.parse(post.modifiedAt)), ...newArticles.map((post) => Date.parse(post.updatedAt)))) : fallbackDate;
   const baseRoutes: Array<{ path: string; lastModified?: Date }> = [
     { path: '', lastModified: getHomeLastModified(editorialPosts, roleModels, businesses) },
-    { path: '/directory', lastModified: latestBusinessDate },
+    { path: '/directory', lastModified: latestDate(businesses, publicDirectoryDocumentDate) },
     { path: '/activities', lastModified: latestBusinessDate },
     { path: '/news' },
     { path: '/news/archive' },
     { path: '/jobs' },
     { path: '/blog', lastModified: latestEditorialDate },
     { path: '/role-models', lastModified: new Date(Math.max(Date.parse('2026-09-04'), ...roleModels.map((person) => Date.parse(person.modifiedAt)))) },
-    { path: '/villages', lastModified: latestBusinessDate },
+    { path: '/villages', lastModified: latestDate(businesses, localEntityDocumentDate) },
     { path: '/families' },
     { path: '/heritage' },
     { path: '/landmarks', lastModified: fallbackDate },
@@ -89,11 +97,23 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...editorialPosts.map((post) => ({ url: sitemapUrl(`/blog/${encodeURIComponent(post.slug)}`), lastModified: new Date(post.modifiedAt) })),
     ...newArticles.map((post) => ({ url: sitemapUrl(`/blog/${encodeURIComponent(post.slug)}`), lastModified: new Date(post.updatedAt) })),
     ...newNews.map((post) => ({ url: sitemapUrl(`/news/${encodeURIComponent(post.slug)}`), lastModified: new Date(post.updatedAt) })),
-    ...roleModels.map((person) => ({ url: sitemapUrl('/role-models/' + encodeURIComponent(person.slug)), lastModified: new Date(person.modifiedAt + 'T00:00:00.000Z') })),
-    ...indexableCategories.map((item) => ({ url: sitemapUrl(`/directory/${encodeURIComponent(item.slug)}`), lastModified: latestDate(businesses.filter((business) => business.category === item.name)) })),
+    ...roleModels.map((person) => ({ url: sitemapUrl('/role-models/' + encodeURIComponent(person.slug)), lastModified: latestDate([], person.modifiedAt, localEntityDocumentDate) })),
+    ...indexableCategories.map((item) => ({ url: sitemapUrl(`/directory/${encodeURIComponent(item.slug)}`), lastModified: latestDate(businesses.filter((business) => business.category === item.name), publicDirectoryDocumentDate) })),
     ...indexableActivities.map((activity) => ({ url: sitemapUrl(`/activities/${encodeURIComponent(activity.slug)}`), lastModified: latestDate(getBusinessesForActivity(activity, businesses)) })),
-    ...indexableLocalities.map((item) => { const article = getVillageArticle(item.name); const businessDate = latestDate(businesses.filter((business) => canonicalLocalityName(business.locality) === item.name)); return { url: sitemapUrl(`/villages/${encodeURIComponent(item.slug)}`), lastModified: article ? new Date(Math.max(Date.parse(article.modifiedAt), businessDate.getTime())) : businessDate }; }),
-    ...localCategoryPages.map((item) => ({ url: sitemapUrl(`/villages/${encodeURIComponent(item.localitySlug)}/${encodeURIComponent(item.categorySlug)}`), lastModified: item.lastModified })),
+    ...indexableLocalities.map((item) => {
+      const article = getVillageArticle(item.name);
+      const knowledgePlace = knowledgePlaceForLocality(item.name);
+      const people = publishedKnowledgePeopleForLocality(knowledgePlace?.name || item.name);
+      const stories = roleModelsForLocality(roleModels, item.name);
+      return {
+        url: sitemapUrl(`/villages/${encodeURIComponent(item.slug)}`),
+        lastModified: latestDate(businesses.filter((business) => canonicalLocalityName(business.locality) === item.name),
+          publicDirectoryDocumentDate, article?.modifiedAt,
+          people.length || stories.length ? localEntityDocumentDate : undefined,
+          ...people.map(person => person.modifiedAt), ...stories.map(person => person.modifiedAt)),
+      };
+    }),
+    ...localCategoryPages.map((item) => ({ url: sitemapUrl(`/villages/${encodeURIComponent(item.localitySlug)}/${encodeURIComponent(item.categorySlug)}`), lastModified: latestDate([], item.lastModified, publicDirectoryDocumentDate) })),
     ...businesses.filter((item) => !item.id.startsWith('owner:')).map((item) => ({ url: sitemapUrl(`/listing/${encodeURIComponent(item.slug)}`), lastModified: item.checked ? new Date(item.checked) : fallbackDate })),
     ...ownerListings.filter(item => item.reviewed_at && item.copy_reviewed_at).map((item) => ({ url: sitemapUrl(ownerActivityHref(item)), lastModified: new Date(item.updated_at) })),
   ];
