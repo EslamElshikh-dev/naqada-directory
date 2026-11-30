@@ -3,10 +3,10 @@
   gap: 15px;
   margin: 20px 0 18px;
   padding: 20px;
-  border: 1px solid rgba(84, 49, 36, .11);
+  border: 1px solid #dce5d4;
   border-radius: 20px;
-  background: linear-gradient(145deg, rgba(255, 253, 249, .99), rgba(248, 239, 232, .96));
-  box-shadow: 0 12px 30px rgba(54, 29, 20, .055);
+  background: #f1f5eb;
+  box-shadow: none;
 }
 
 .contextHead {
@@ -51,7 +51,7 @@
   gap: 4px;
   padding: 10px 13px;
   border-radius: 15px;
-  background: #2b7277;
+  background: #1d604b;
   color: var(--text-on-dark);
   box-shadow: 0 8px 20px rgba(43, 114, 119, .12);
 }
@@ -104,7 +104,7 @@
 }
 
 .facetList button {
-  border: 1px solid #e4d3c8;
+  border: 1px solid #dce5d4;
   background: #fff;
   color: var(--text-muted);
 }
@@ -112,8 +112,8 @@
 .facetList button:hover,
 .facetList button:focus-visible {
   transform: translateY(-1px);
-  border-color: #c98d73;
-  background: #fffaf6;
+  border-color: #9cb691;
+  background: #f7faf2;
   box-shadow: 0 6px 16px rgba(55,30,21,.05);
 }
 
@@ -141,7 +141,7 @@
 .recovery button {
   min-height: 42px;
   border: 1px solid #dfc9bd;
-  background: #fffaf6;
+  background: #f7faf2;
   color: var(--text-danger);
 }
 
@@ -195,7 +195,7 @@
   padding: 8px 14px;
   border: 0;
   border-radius: 12px;
-  background: #2b7277;
+  background: #1d604b;
   color: var(--text-on-dark);
   font: inherit;
   font-weight: 700;
@@ -213,7 +213,7 @@
 
 /* Scoped browser controls; old global redesign layers do not apply here. */
 .explorer { min-width:0; }
-.tools { display:grid; grid-template-columns:minmax(0,2fr) repeat(3,minmax(0,1fr)); align-items:end; gap:12px; padding:16px; border:1px solid #dce5dc; border-radius:18px; background:#fffefb; }
+.tools { display:grid; grid-template-columns:minmax(0,2fr) repeat(3,minmax(0,1fr)); align-items:end; gap:16px; padding:22px; border:1px solid #dce5d4; border-radius:18px; background:#fffefb; box-shadow:0 6px 24px #173f2205; }
 .searchField { display:grid; align-items:center; gap:8px; min-width:0; min-height:48px; padding:4px 8px; border:1px solid #d5e0d5; border-radius:12px; background:#fffefb; }
 .searchField>span { color:var(--text-muted); font-size:var(--fs-2xl); }
 .searchField input { width:100%; min-width:0; height:40px; padding:6px 0; border:0; outline:0; background:transparent; color:var(--text-strong); font-size:var(--fs-sm); }
@@ -221,8 +221,14 @@
 .selectField { display:grid; gap:4px; min-width:0; color:var(--text-muted); font-size:var(--fs-xs); }
 .selectField select { width:100%; min-width:0; min-height:48px; padding:8px 10px; border:1px solid #d5e0d5; border-radius:12px; background:#fffefb; color:var(--text-strong); font-size:var(--fs-sm); }
 .pills { display:flex; flex-wrap:wrap; gap:8px; margin-top:16px; }
-.pills button { display:inline-flex; flex:none; align-items:center; gap:6px; min-height:42px; padding:8px 13px; border:1px solid #d4dfd3; border-radius:24px; background:#fffefb; color:var(--text-body); font-size:var(--fs-sm); }
+.pills button { display:inline-flex; flex:none; align-items:center; gap:6px; min-height:44px; padding:8px 13px; border:1px solid #d4dfd3; border-radius:9px; background:#fffefb; color:var(--text-body); font-size:var(--fs-sm); }
 .pills button.active { border-color:#1d5b4a; background:#1d5b4a; color:var(--text-on-dark); }
 .pills small { font-size:var(--fs-xs); }
 @media(max-width:1000px) { .tools { grid-template-columns:repeat(2,minmax(0,1fr)); } .searchField { grid-column:1/-1; } }
 @media(max-width:700px) { .tools { gap:10px; padding:12px; } .pills { flex-wrap:nowrap; overflow-x:auto; padding-bottom:6px; scrollbar-width:none; } .pills::-webkit-scrollbar { display:none; } }
+
+.searchField:focus-within { outline:2px solid #8bad8c; outline-offset:2px; }
+.searchField>svg { width:20px; height:20px; color:#5d7657; }
+.pills small { padding:1px 6px; border-radius:6px; background:#edf2e6; color:#425d3b; }
+.pills button.active small { background:#ffffff21; color:#fffdf3; }
+@media(max-width:620px) { .tools { grid-template-columns:repeat(2,minmax(0,1fr)); } .selectField:last-child { grid-column:1/-1; } .searchField input { font-size:var(--fs-base); } }

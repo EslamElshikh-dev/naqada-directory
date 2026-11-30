@@ -3,7 +3,6 @@ import { NUMBER_LOCALE } from '@/lib/format-number';
 
 
 import { FormEvent, KeyboardEvent, useEffect, useRef, useState } from 'react';
-import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { trackEvent } from '@/lib/analytics-client';
@@ -205,7 +204,7 @@ export function HomeSmartSearch({ compact = false }: { compact?: boolean }) {
     <div ref={rootRef} className={styles.root}>
       <form className={`hero-search ${styles.form}`} role="search" onSubmit={submit}>
         <span className="hero-search__brand" aria-hidden="true">
-          <Image src="/icon.svg" width={30} height={30} alt="" />
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8"><circle cx="10.5" cy="10.5" r="6.5" /><path d="m16 16 4.5 4.5" /></svg>
         </span>
         <label className="sr-only" htmlFor="home-search">ابحث في دليل وموسوعة نقادة</label>
         <input

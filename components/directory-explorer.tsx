@@ -207,7 +207,7 @@ export function DirectoryExplorer({
     <div className={styles.explorer}>
       <div className={styles.tools}>
         <form data-ui="directory-search" className={`${styles.searchField} ${styles.searchForm}`} role="search" onSubmit={(event) => { event.preventDefault(); recordSearch(); }}>
-          <span aria-hidden="true">⌕</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" /><path d="m16 16 4.5 4.5" /></svg>
           <label className="sr-only" htmlFor="directory-search-input">ابحث داخل الدليل</label>
           <input id="directory-search-input" value={query} onChange={(event) => { setQuery(event.target.value.slice(0, 100)); setPage(1); }} type="search" placeholder="ابحث باسم نشاط أو خدمة أو عنوان…" autoComplete="off" enterKeyHint="search" />
           <button className={styles.searchSubmit} type="submit">ابحث</button>
@@ -218,8 +218,8 @@ export function DirectoryExplorer({
       </div>
 
       <div className={styles.pills} aria-label="التصنيفات">
-        {!lockedCategory && <button className={!category ? styles.active : ''} onClick={() => { setCategory(''); setPage(1); recordSearch('', locality); }} type="button">كل الأقسام</button>}
-        {categories.filter(item => !lockedCategory || item.name === initialCategory).slice(0, 12).map((item) => <button key={item.slug} className={category === item.name ? styles.active : ''} onClick={() => { setCategory(item.name); setPage(1); recordSearch(item.name, locality); }} type="button">{item.shortLabel} <small>{item.count.toLocaleString(NUMBER_LOCALE)}</small></button>)}
+        {!lockedCategory && <button className={!category ? styles.active : ''} aria-pressed={!category} onClick={() => { setCategory(''); setPage(1); recordSearch('', locality); }} type="button">كل الأقسام</button>}
+        {categories.filter(item => !lockedCategory || item.name === initialCategory).slice(0, 12).map((item) => <button key={item.slug} className={category === item.name ? styles.active : ''} aria-pressed={category === item.name} onClick={() => { setCategory(item.name); setPage(1); recordSearch(item.name, locality); }} type="button">{item.shortLabel} <small>{item.count.toLocaleString(NUMBER_LOCALE)}</small></button>)}
       </div>
 
       {hydratedFromUrl && hasActiveFilters ? (
