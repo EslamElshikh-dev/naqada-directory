@@ -13,7 +13,7 @@ import { DeferredSiteReviews as SiteReviews } from '@/components/deferred-site-r
 import { EntityDiscovery } from '@/components/entity-discovery';
 import { DeferredRoleModelFeature as RoleModelFeature } from '@/components/role-model-feature-placeholder';
 import { activityLandings, getBusinessesForActivity } from '@/lib/activity-landings';
-import { localities, meta, officialLocalities } from '@/lib/data';
+import { categories, localities, meta, officialLocalities } from '@/lib/data';
 import { getPublicEditorialPosts, getPublicRoleModels } from '@/lib/article-content';
 import { editorialImagePath } from '@/lib/editorial-image-path';
 import { getActivityMedia } from '@/lib/category-media';
@@ -76,6 +76,11 @@ export default async function HomePage() {
     ...activityLandings.filter((item) => !priorityActivityNames.includes(item.name)),
   ].slice(0, 6);
   const places = catalog ? localitiesWithPublicCounts(localities, catalog.businesses) : localities;
+  const serviceCategories = categories.map(item => ({
+    ...item,
+    count: catalog ? catalog.businesses.filter(business => business.category === item.name).length : null,
+  })).filter(item => item.count !== 0);
+  const servicePlaces = catalog ? places.filter(item => item.businessCount > 0) : places;
   const official = new Set(officialLocalities.map(item => item.name));
   const topLocalities = places.filter(item => official.has(item.name) && item.businessCount > 0).slice(0, 10);
   const priorityLocalities = priorityLocalityNames.map(name => places.find(item => item.name === name)).filter((item): item is typeof places[number] => Boolean(item));
@@ -127,7 +132,7 @@ export default async function HomePage() {
             <h1 id="home-title">دليل <em>نقادة</em></h1>
             <p className={styles.heroTagline}>بلدك كلّها، أقرب لك.</p>
             <p>خدمات مدينة نقادة وقراها ونجوعها، وأخبارها وحكايات أهلها. ابدأ باسم الخدمة أو المكان، ووصل للمعلومة اللي تهمك.</p>
-            <div className={styles.searchWrap}><HomeSmartSearch compact /></div>
+            <div className={styles.searchWrap}><HomeSmartSearch /></div>
             <nav className={styles.quickLinks} aria-label="وصول سريع">
               <span>جرّب تبحث عن</span>
               {featuredActivities.slice(0, 3).map((activity) => <Link prefetch={false} key={activity.slug} href={`/activities/${activity.slug}`}>{activity.searchLabel}</Link>)}
@@ -165,6 +170,12 @@ export default async function HomePage() {
       </section>
 
       <section className={`shell ${styles.section}`} id="home-services" aria-labelledby="home-services-title">
+        <form className={styles.localService} data-ui="home-local-service" role="search" aria-label="الخدمات حسب القرية" action="/directory/" method="get">
+          <div><span>خطوتين وتوصل</span><h2>خدمتك في بلدك</h2><p>اختار نوع الخدمة والمكان اللي يهمك.</p></div>
+          <label htmlFor="home-category"><span>بتدوّر على إيه؟</span><select id="home-category" name="category" defaultValue=""><option value="">كل الخدمات</option>{serviceCategories.map(item => <option key={item.slug} value={item.name}>{item.shortLabel}{item.count === null ? '' : ` (${item.count.toLocaleString(NUMBER_LOCALE)})`}</option>)}</select></label>
+          <label htmlFor="home-locality"><span>في أي بلد؟</span><select id="home-locality" name="locality" defaultValue=""><option value="">كل المناطق</option>{servicePlaces.map(item => <option key={item.slug} value={item.name}>{item.name}{catalog ? ` (${item.businessCount.toLocaleString(NUMBER_LOCALE)})` : ''}</option>)}</select></label>
+          <button type="submit">شوف الأنشطة <ActionIcon name="arrow" /></button>
+        </form>
         <div data-section-heading className={styles.sectionHead}>
           <div><span>احتياجاتك اليومية</span><h2 id="home-services-title">مشوارك على فين النهارده؟</h2><p>صيدليات وأطباء ومدارس ومطاعم ومحلات في نقادة. اختار الخدمة وشوف العناوين ووسائل التواصل المتاحة.</p></div>
           <Link prefetch={false} href="/activities">كل الخدمات <ActionIcon name="arrow" /></Link>

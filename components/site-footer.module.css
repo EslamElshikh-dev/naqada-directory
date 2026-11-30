@@ -2,7 +2,7 @@
 .accent { height:3px; background:linear-gradient(90deg,#102f27,#e5c783,#102f27); }
 .shell { padding-block:36px; }
 .masthead,.content { display:grid; grid-template-columns:minmax(0,1.3fr) minmax(240px,.8fr); gap:28px; }
-.masthead { align-items:center; padding:24px; border:1px solid #ffffff30; border-radius:22px; background:#ffffff06; }
+.masthead { align-items:center; padding-bottom:28px; border-bottom:1px solid #ffffff24; }
 .identity { display:flex; align-items:start; gap:16px; min-width:0; }
 .emblem { display:grid; place-items:center; flex:none; width:58px; height:58px; border-radius:16px; background:#f7f3e8; }
 .identityCopy { min-width:0; }
@@ -10,7 +10,7 @@
 .identityCopy .brandTitle { margin:0 0 10px; color:var(--text-on-dark); font-family:"Noto Kufi Arabic",sans-serif; font-size:var(--fs-2xl); font-weight:700; }
 .identityCopy p { max-width:56ch; margin:0; font-size:var(--fs-sm); color:var(--text-on-dark-muted); line-height:1.9; }
 .actions { display:grid; gap:10px; }
-.actions a,.signature { display:flex; align-items:center; justify-content:center; gap:10px; min-height:44px; padding:10px 14px; border:1px solid #ffffff40; border-radius:12px; font-size:var(--fs-sm); font-weight:700; }
+.actions a { display:flex; align-items:center; justify-content:center; gap:10px; min-height:44px; padding:10px 14px; border:1px solid #ffffff40; border-radius:12px; font-size:var(--fs-sm); font-weight:700; }
 .primaryAction { color:var(--text-strong); background:#edcb83; }
 .secondaryAction { color:var(--text-on-dark); }
 .actions svg,.route svg,.localCard svg,.utilityLinks svg { width:18px; height:18px; flex:none; }
@@ -20,8 +20,8 @@
 .sectionHeading h2,.utilities h2 { margin:0; color:var(--text-on-dark); font-size:var(--fs-lg); line-height:1.6; }
 .sectionHeading>small { color:var(--text-on-dark-muted); font-size:var(--fs-xs); }
 .routes,.utilityLinks { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
-.route { display:flex; align-items:center; gap:12px; min-width:0; min-height:88px; padding:12px; border:1px solid #ffffff24; border-radius:14px; background:#ffffff08; }
-.route:last-child { grid-column:1/-1; }
+.route { display:flex; align-items:center; gap:12px; min-width:0; min-height:76px; padding:12px 0; border-bottom:1px solid #ffffff20; }
+
 .routeIndex,.localIcon { display:grid; place-items:center; flex:none; width:34px; height:34px; border-radius:10px; color:var(--text-on-dark-accent); background:#edcb8318; font-size:var(--fs-xs); }
 .routeCopy { display:grid; flex:1; gap:5px; min-width:0; }
 .routeCopy strong,.localCard strong { color:var(--text-on-dark); font-size:var(--fs-sm); line-height:1.6; }
@@ -37,14 +37,32 @@
 .localCard a { display:flex; align-items:center; gap:8px; grid-column:2; min-height:44px; color:var(--text-on-dark-accent); font-size:var(--fs-sm); }
 .utilities h2 { margin-bottom:12px; }
 .utilityLinks a { display:flex; justify-content:space-between; align-items:center; gap:8px; min-height:44px; padding:8px; border:1px solid #ffffff20; border-radius:10px; color:var(--text-on-dark-muted); font-size:var(--fs-xs); }
-.bottom { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:18px; padding-top:20px; }
-.bottomInfo { display:grid; gap:10px; }
+.footerMeta { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px 20px; padding-block:16px; }
+.bottom { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:12px; padding-top:18px; border-top:1px solid #ffffff24; }
+.copyright { color:var(--text-on-dark-muted); font-size:var(--fs-xs); line-height:1.8; }
+.developer { display:inline-flex; min-width:0; }
+.developer :global([data-eslam-signature=v1].eslam-credit.eslam-credit) { gap:6px; min-block-size:44px; padding:6px 8px; border-radius:9px; font-size:var(--fs-xs); }
+.developer :global([data-eslam-signature=v1].eslam-credit .eslam-credit__mark) { flex-basis:26px; inline-size:26px; block-size:26px; }
+.developer :global([data-eslam-signature=v1].eslam-credit .eslam-credit__mark>img) { inline-size:24px!important; block-size:24px!important; width:24px!important; height:24px!important; }
+.developer :global([data-eslam-signature=v1].eslam-credit .eslam-credit__name) { font-size:var(--fs-xs); }
+.developer :global([data-eslam-signature=v1].eslam-credit .eslam-credit__arrow) { display:none; }
 .location,.legal { display:flex; flex-wrap:wrap; gap:12px; align-items:center; color:var(--text-on-dark-muted); font-size:var(--fs-xs); }
 .location i { width:7px; height:7px; border-radius:50%; background:#e8c884; }
 .legal a { display:inline-flex; align-items:center; min-height:44px; }
-.signature { color:var(--text-on-dark-muted); font-size:var(--fs-xs); font-weight:400; }
-.signature b { color:var(--text-on-dark-accent); }
 .footer a:hover { border-color:#e5c783; }
 .footer a:focus-visible { outline:3px solid #edcb83; outline-offset:3px; }
 @media(max-width:980px) { .masthead,.content { grid-template-columns:minmax(0,1fr); } .actions { grid-template-columns:repeat(2,minmax(0,1fr)); } .shell { padding-bottom:calc(108px + env(safe-area-inset-bottom)); } }
-@media(max-width:620px) { .masthead { padding:20px 16px; } .identity { flex-direction:column; align-items:center; text-align:center; } .actions,.routes { grid-template-columns:minmax(0,1fr); } .sectionHeading { flex-direction:column; align-items:start; } .sectionHeading>small { display:none; } .route:last-child { grid-column:auto; } .bottom { flex-direction:column; align-items:start; } .signature { flex-wrap:wrap; } }
+@media(max-width:620px) {
+ .masthead { gap:20px; padding-bottom:22px; }
+ .identity { gap:12px; }
+ .emblem { width:44px; height:44px; border-radius:12px; }
+ .identityCopy .brandTitle { font-size:var(--fs-xl); }
+ .actions { grid-template-columns:minmax(0,1fr); }
+ .content { margin-block:26px; gap:26px; }
+ .sectionHeading>small,.routeCopy small,.routeIndex { display:none; }
+ .route { min-height:56px; gap:6px; padding:10px 0; }
+ .route>svg { width:14px; height:14px; }
+ .routeCopy strong { font-size:var(--fs-xs); }
+ .metrics,.localCard,.utilities { padding:16px; }
+ .bottom { padding-top:14px; }
+}

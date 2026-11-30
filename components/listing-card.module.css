@@ -1,6 +1,7 @@
 .card { display:flex; flex-direction:column; min-width:0; overflow:hidden; border:1px solid #dce5dc; border-radius:20px; background:#fffefb; box-shadow:0 4px 18px #173a3006; transition:border-color .2s,box-shadow .2s,transform .2s; }
 .cover { position:relative; aspect-ratio:16/10; overflow:hidden; background:#e6ede5; }
-.cover>div { width:100%; height:100%; }
+.cover>:is(div,figure) { position:absolute; inset:0; width:100%; height:100%; margin:0; border:0; border-radius:0; }
+.cover :global(.listing-card__media-visual) { height:100%; }
 .cover img { width:100%; height:100%; object-fit:cover; }
 .coverLink { position:absolute; inset:0; z-index:1; }
 .categoryMark { position:absolute; z-index:2; inset-inline-end:12px; inset-block-start:12px; display:grid; place-items:center; width:38px; height:38px; border:1px solid #ffffff99; border-radius:12px; background:#fffefbe8; }
@@ -23,3 +24,16 @@
 .card:hover { transform:translateY(-3px); border-color:#aac3a5; box-shadow:0 12px 30px #173a3010; }
 .card:focus-within { border-color:#779a6b; }
 @media(prefers-reduced-motion:reduce) { .card { transition:none; } .card:hover { transform:none; } }
+
+.actions { min-width:0; margin-top:auto; }
+.horizontal { display:grid; grid-template-columns:132px minmax(0,1fr); align-content:start; }
+.horizontal .cover { grid-row:1/3; aspect-ratio:auto; min-height:156px; }
+.horizontal .head { grid-column:2; padding:10px 14px 0; }
+.horizontal .body { grid-column:2; gap:8px; padding:4px 14px 12px; }
+.horizontal .body h3 { min-height:0; }
+.horizontal .location { min-height:0; }
+.horizontal .actions { grid-column:1/-1; border-top:1px solid #e4ebe0; }
+.horizontal .source,.horizontal .eyebrow small,.horizontal :global([data-cover-identity]) { display:none; }
+.horizontal .cover>div { min-height:0; }
+.horizontal .categoryMark { width:32px; height:32px; inset-inline-end:8px; inset-block-start:8px; }
+@media(max-width:520px) { .horizontal { grid-template-columns:96px minmax(0,1fr); } .horizontal .body,.horizontal .head { padding-inline:12px; } .horizontal .body h3 { font-size:var(--fs-base); } .horizontal .meta { gap:4px; } }

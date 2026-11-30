@@ -56,6 +56,7 @@ export function DirectoryExplorer({
   const [category, setCategory] = useState(initialCategory);
   const [locality, setLocality] = useState(initialLocality);
   const [sort, setSort] = useState<SortMode>(initialSort);
+  const [viewMode, setViewMode] = useState<'cards' | 'compact'>('cards');
   const [page, setPage] = useState(initialPage);
   const [hydratedFromUrl, setHydratedFromUrl] = useState(false);
   const initialSearchTracked = useRef(false);
@@ -204,9 +205,9 @@ export function DirectoryExplorer({
   }
 
   return (
-    <div className={styles.explorer}>
+    <div className={styles.explorer} data-view={viewMode}>
       <div className={styles.tools}>
-        <form data-ui="directory-search" className={`${styles.searchField} ${styles.searchForm}`} role="search" onSubmit={(event) => { event.preventDefault(); recordSearch(); }}>
+        <form data-ui="directory-search" className={styles.searchField} role="search" onSubmit={(event) => { event.preventDefault(); recordSearch(); }}>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" /><path d="m16 16 4.5 4.5" /></svg>
           <label className="sr-only" htmlFor="directory-search-input">ابحث داخل الدليل</label>
           <input id="directory-search-input" value={query} onChange={(event) => { setQuery(event.target.value.slice(0, 100)); setPage(1); }} type="search" placeholder="ابحث باسم نشاط أو خدمة أو عنوان…" autoComplete="off" enterKeyHint="search" />
@@ -256,9 +257,15 @@ export function DirectoryExplorer({
         </section>
       ) : null}
 
-      <div className="results-bar" aria-live="polite">
-        <div><strong>{resultCount.toLocaleString(NUMBER_LOCALE)}</strong><span> نتيجة مطابقة</span></div>
-        {(query || (!lockedCategory && category) || (!lockedLocality && locality)) && <button type="button" onClick={reset}>مسح الفلاتر</button>}
+      <div className={styles.resultToolbar}>
+        <div className="results-bar" aria-live="polite">
+          <div><strong>{resultCount.toLocaleString(NUMBER_LOCALE)}</strong><span> نتيجة مطابقة</span></div>
+          {(query || (!lockedCategory && category) || (!lockedLocality && locality)) && <button type="button" onClick={reset}>مسح الفلاتر</button>}
+        </div>
+        <div className={styles.viewToggle} role="group" aria-label="طريقة عرض الأنشطة">
+          <button type="button" aria-label="عرض البطاقات" aria-pressed={viewMode === 'cards'} onClick={() => setViewMode('cards')}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5" /><rect x="14" y="3" width="7" height="7" rx="1.5" /><rect x="3" y="14" width="7" height="7" rx="1.5" /><rect x="14" y="14" width="7" height="7" rx="1.5" /></svg>بطاقات</button>
+          <button type="button" aria-label="عرض مختصر" aria-pressed={viewMode === 'compact'} onClick={() => setViewMode('compact')}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><rect x="3" y="4" width="4" height="6" rx="1" /><path d="M11 5h10M11 9h7" /><rect x="3" y="14" width="4" height="6" rx="1" /><path d="M11 15h10M11 19h7" /></svg>مختصر</button>
+        </div>
       </div>
 
       {jobResult ? <section className={styles.context} aria-label="مسار البحث عن وظائف">
@@ -271,7 +278,7 @@ export function DirectoryExplorer({
         <div className="detail-actions">{familyResults.map((item) => <Link prefetch={false} key={item.href} href={item.href} className="button button--ghost" onClick={() => recordSearch()}>{item.title} ←</Link>)}</div>
       </section> : null}
 
-      {visible.length ? <div className="listing-grid" onClickCapture={(event) => { if ((event.target as Element).closest('a')) recordSearch(); }}>{visible.map((item) => <ListingCard key={item.id} listing={item} />)}</div> : (familyResults.length || jobResult) ? null : <div className="empty-state"><strong>{filterConflict ? 'العبارة موجودة لكن الفلاتر ضيّقت النتائج أكثر من اللازم' : 'لا توجد نتيجة مطابقة'}</strong><p>{filterConflict ? 'وسّع المكان أو القسم مع الاحتفاظ بعبارة البحث، وستظهر النتائج المطابقة المتاحة.' : 'جرّب اسمًا أقصر أو اختر منطقة وتصنيفًا مختلفين. وإذا كانت الخدمة أو النشاط غير موجودين، أخبرنا بما تبحث عنه.'}</p>{filterConflict ? <div className={styles.recovery}>{category && !lockedCategory ? <button type="button" onClick={() => { setCategory(''); setPage(1); }}>إزالة فلتر القسم</button> : null}{locality && !lockedLocality ? <button type="button" onClick={() => { setLocality(''); setPage(1); }}>إزالة فلتر المكان</button> : null}{category && locality && (!lockedCategory || !lockedLocality) ? <button type="button" onClick={clearResultFilters}>عرض كل نتائج العبارة</button> : null}</div> : null}<div className="detail-actions"><button className="button button--primary" onClick={reset} type="button">إعادة الضبط</button><Link prefetch={false} className="button button--ghost" href={missingHref} onClick={() => { recordSearch(); trackEvent('Missing Result Contribution Intent', { hasQuery: Boolean(query), locality: locality || 'all', category: category || 'all' }); }}>اقترح نتيجة مفقودة</Link></div></div>}
+      {visible.length ? <div className="listing-grid" onClickCapture={(event) => { if ((event.target as Element).closest('a')) recordSearch(); }}>{visible.map((item) => <ListingCard key={item.id} listing={item} horizontal={viewMode === 'compact'} />)}</div> : (familyResults.length || jobResult) ? null : <div className="empty-state"><strong>{filterConflict ? 'العبارة موجودة لكن الفلاتر ضيّقت النتائج أكثر من اللازم' : 'لا توجد نتيجة مطابقة'}</strong><p>{filterConflict ? 'وسّع المكان أو القسم مع الاحتفاظ بعبارة البحث، وستظهر النتائج المطابقة المتاحة.' : 'جرّب اسمًا أقصر أو اختر منطقة وتصنيفًا مختلفين. وإذا كانت الخدمة أو النشاط غير موجودين، أخبرنا بما تبحث عنه.'}</p>{filterConflict ? <div className={styles.recovery}>{category && !lockedCategory ? <button type="button" onClick={() => { setCategory(''); setPage(1); }}>إزالة فلتر القسم</button> : null}{locality && !lockedLocality ? <button type="button" onClick={() => { setLocality(''); setPage(1); }}>إزالة فلتر المكان</button> : null}{category && locality && (!lockedCategory || !lockedLocality) ? <button type="button" onClick={clearResultFilters}>عرض كل نتائج العبارة</button> : null}</div> : null}<div className="detail-actions"><button className="button button--primary" onClick={reset} type="button">إعادة الضبط</button><Link prefetch={false} className="button button--ghost" href={missingHref} onClick={() => { recordSearch(); trackEvent('Missing Result Contribution Intent', { hasQuery: Boolean(query), locality: locality || 'all', category: category || 'all' }); }}>اقترح نتيجة مفقودة</Link></div></div>}
 
       {totalPages > 1 && <nav className="pagination" aria-label="صفحات النتائج">
         {currentPage > 1

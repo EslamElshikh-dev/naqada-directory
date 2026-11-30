@@ -59,7 +59,7 @@ export function BusinessMedia({
           quality={72}
         />
         {!media && (
-          <div className={styles.coverIdentity}>
+          <div className={styles.coverIdentity} data-cover-identity>
             {businessName && <span className={styles.coverMark} aria-hidden="true">{businessName.trim().charAt(0)}</span>}
             <span className={styles.coverKicker}>{subcategory || fallbackCategory || 'خدمة محلية'}{locality ? ` · ${locality}` : ''}</span>
             {businessName && <strong>{businessName}</strong>}

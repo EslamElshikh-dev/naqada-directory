@@ -1,9 +1,7 @@
 'use client';
 import { NUMBER_LOCALE } from '@/lib/format-number';
 
-
 import { FormEvent, KeyboardEvent, useEffect, useRef, useState } from 'react';
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { trackEvent } from '@/lib/analytics-client';
 import { trackCompletedSearch } from '@/lib/search-tracking';
@@ -20,42 +18,6 @@ type SearchItem = {
 
 type SearchResponse = { items?: SearchItem[]; suggestions?: SearchRecoverySuggestion[]; error?: string };
 
-type DiscoveryLink = {
-  label: string;
-  href: string;
-};
-
-type DiscoveryShortcut = DiscoveryLink & {
-  type: 'service' | 'place';
-};
-
-const discoveryServices: DiscoveryLink[] = [
-  { label: 'صيدليات', href: '/activities/صيدليات' },
-  { label: 'أطباء وعيادات', href: '/activities/اطباء-وعيادات' },
-  { label: 'مدارس ومعاهد', href: '/activities/مدارس-ومعاهد' },
-  { label: 'مطاعم ومقاهي', href: '/activities/مطاعم-ومقاهي' },
-  { label: 'معامل تحاليل', href: '/activities/معامل-تحاليل' },
-  { label: 'موبايلات وكمبيوتر', href: '/activities/محلات-موبايلات-وكمبيوتر' },
-];
-
-const discoveryPlaces: DiscoveryLink[] = [
-  { label: 'مدينة نقادة', href: '/villages/مدينه-نقاده' },
-  { label: 'بشلاو', href: '/villages/بشلاو' },
-  { label: 'الأوسط قمولا', href: '/villages/الاوسط-قمولا' },
-  { label: 'طوخ', href: '/villages/طوخ' },
-  { label: 'الخطارة', href: '/villages/الخطاره' },
-  { label: 'دنفيق', href: '/villages/دنفيق' },
-];
-
-const oneClickShortcuts: DiscoveryShortcut[] = [
-  { label: 'صيدليات', href: '/activities/صيدليات', type: 'service' },
-  { label: 'أطباء', href: '/activities/اطباء-وعيادات', type: 'service' },
-  { label: 'مطاعم', href: '/activities/مطاعم-ومقاهي', type: 'service' },
-  { label: 'بشلاو', href: '/villages/بشلاو', type: 'place' },
-  { label: 'الأوسط قمولا', href: '/villages/الاوسط-قمولا', type: 'place' },
-  { label: 'مدينة نقادة', href: '/villages/مدينه-نقاده', type: 'place' },
-];
-
 function resultGlyph(kind: SearchItem['kind']) {
   if (kind === 'listing') return '⌖';
   if (kind === 'category') return '▦';
@@ -65,7 +27,7 @@ function resultGlyph(kind: SearchItem['kind']) {
   return '↗';
 }
 
-export function HomeSmartSearch({ compact = false }: { compact?: boolean }) {
+export function HomeSmartSearch() {
   const router = useRouter();
   const rootRef = useRef<HTMLDivElement | null>(null);
   const requestRef = useRef<AbortController | null>(null);
@@ -151,11 +113,6 @@ export function HomeSmartSearch({ compact = false }: { compact?: boolean }) {
     return trimmedQuery ? `/search?q=${encodeURIComponent(trimmedQuery)}` : '/search';
   }
 
-  function handleDiscoveryShortcut(type: 'service' | 'place' | 'index', label: string) {
-    setOpen(false);
-    trackEvent('Home Discovery Shortcut', { type, label });
-  }
-
   function applySuggestion(suggestion: SearchRecoverySuggestion) {
     changeQuery(suggestion.query);
     setSuggestions([]);
@@ -198,7 +155,7 @@ export function HomeSmartSearch({ compact = false }: { compact?: boolean }) {
     }
   }
 
-  const showPanel = open && (!compact || canSearch);
+  const showPanel = open && canSearch;
 
   return (
     <div ref={rootRef} className={styles.root}>
@@ -228,105 +185,63 @@ export function HomeSmartSearch({ compact = false }: { compact?: boolean }) {
         <button type="submit"><span>ابحث</span><b aria-hidden="true">←</b></button>
       </form>
 
-      {!compact ? <nav className={styles.shortcutRail} aria-label="اختصارات مباشرة من الصفحة الرئيسية">
-        <span>الأكثر طلبًا</span>
-        <div>
-          {oneClickShortcuts.map((item) => (
-            <Link
-              key={item.href}
-              href={item.href}
-              prefetch={false}
-              data-type={item.type}
-              onClick={() => handleDiscoveryShortcut(item.type, item.label)}
-            >
-              {item.label}
-            </Link>
-          ))}
-        </div>
-      </nav> : null}
-
       {showPanel ? (
         <div
           id="home-smart-search-results"
           className={styles.panel}
-          role={canSearch ? 'listbox' : undefined}
-          aria-label={canSearch ? 'نتائج البحث المقترحة' : 'وصول مباشر للخدمات والقرى'}
-          aria-busy={canSearch ? loading : undefined}
+          role="listbox"
+          aria-label="نتائج البحث المقترحة"
+          aria-busy={loading}
         >
-          {canSearch ? (
-            <>
-              <div className={styles.panelHead}>
-                <span>{loading ? 'جارٍ البحث في الدليل والموسوعة…' : error ? 'تعذر البحث السريع' : items.length ? `${items.length.toLocaleString(NUMBER_LOCALE)} اقتراحات مباشرة` : suggestions.length ? 'وجدنا اقتراحًا قريبًا' : 'لا توجد نتيجة مباشرة'}</span>
-                <button type="button" onClick={() => navigate(unifiedSearchHref())}>كل النتائج ←</button>
-              </div>
-
-              {loading ? (
-                <div className={styles.loading} aria-hidden="true"><span /><span /><span /></div>
-              ) : error ? (
-                <div className={styles.empty}><strong>البحث السريع غير متاح الآن</strong><span>يمكنك متابعة البحث من صفحة النتائج الموحدة.</span></div>
-              ) : items.length ? (
-                <div className={styles.results}>
-                  {items.map((item, index) => (
-                    <button
-                      key={`${item.kind}-${item.href}`}
-                      id={`home-search-result-${index}`}
-                      type="button"
-                      role="option"
-                      aria-selected={activeIndex === index}
-                      className={`${styles.result}${activeIndex === index ? ` ${styles.active}` : ''}`}
-                      onMouseEnter={() => setActiveIndex(index)}
-                      onClick={() => navigate(item.href)}
-                    >
-                      <span className={styles.icon} aria-hidden="true">{resultGlyph(item.kind)}</span>
-                      <span className={styles.copy}><strong>{item.title}</strong><small>{item.subtitle}</small></span>
-                      <i>{item.badge}</i>
-                    </button>
-                  ))}
-                </div>
-              ) : suggestions.length ? (
-                <div className={styles.assist} aria-label="اقتراحات البحث">
-                  <div className={styles.assistIntro}><strong>هل تقصد واحدًا من دول؟</strong><span>التصحيح لا يُطبّق تلقائيًا؛ اختاره لو هو المقصود.</span></div>
-                  {suggestions.map((suggestion) => (
-                    <button key={`${suggestion.reason}-${suggestion.query}`} type="button" onClick={() => applySuggestion(suggestion)}>
-                      <span>{suggestion.reason}</span>
-                      <strong>«{suggestion.query}»</strong>
-                      <small>{suggestion.count.toLocaleString(NUMBER_LOCALE)} نتيجة</small>
-                    </button>
-                  ))}
-                </div>
-              ) : (
-                <div className={styles.empty}><strong>جرّب عبارة أقصر أو مختلفة</strong><span>أو افتح صفحة البحث الموحد لرؤية كل الأنواع في مكان واحد.</span></div>
-              )}
-
-              <button type="button" className={styles.expanded} onClick={() => navigate(unifiedSearchHref())}>
-                كل نتائج «{trimmedQuery}»
-                <span aria-hidden="true">←</span>
-              </button>
-            </>
-          ) : (
-            <div className={styles.discovery}>
-              <div className={styles.discoveryIntro}>
-                <div><span>{trimmedQuery ? 'اكتب حرفًا آخر للبحث الذكي' : 'ابدأ مباشرة بدون كتابة'}</span><strong>اختر خدمة أو قرية ووصل لها بضغطة واحدة</strong></div>
-
-              </div>
-
-              <div className={styles.discoveryColumns}>
-                <section className={styles.discoveryGroup} aria-label="خدمات سريعة">
-                  <div className={styles.discoveryGroupHead}><strong>خدمات شائعة</strong><Link href="/activities" prefetch={false} onClick={() => handleDiscoveryShortcut('index', 'كل الخدمات')}>كل الخدمات ←</Link></div>
-                  <div className={styles.discoveryLinks}>
-                    {discoveryServices.map((item) => <Link key={item.href} href={item.href} prefetch={false} className={styles.discoveryLink} data-type="service" onClick={() => handleDiscoveryShortcut('service', item.label)}>{item.label}</Link>)}
-                  </div>
-                </section>
-
-                <section className={styles.discoveryGroup} aria-label="قرى سريعة">
-                  <div className={styles.discoveryGroupHead}><strong>أماكن مباشرة</strong><Link href="/villages" prefetch={false} onClick={() => handleDiscoveryShortcut('index', 'كل القرى')}>كل القرى ←</Link></div>
-                  <div className={styles.discoveryLinks}>
-                    {discoveryPlaces.map((item) => <Link key={item.href} href={item.href} prefetch={false} className={styles.discoveryLink} data-type="place" onClick={() => handleDiscoveryShortcut('place', item.label)}>{item.label}</Link>)}
-                  </div>
-                </section>
-              </div>
+          <>
+            <div className={styles.panelHead}>
+              <span>{loading ? 'جارٍ البحث في الدليل والموسوعة…' : error ? 'تعذر البحث السريع' : items.length ? `${items.length.toLocaleString(NUMBER_LOCALE)} اقتراحات مباشرة` : suggestions.length ? 'وجدنا اقتراحًا قريبًا' : 'لا توجد نتيجة مباشرة'}</span>
+              <button type="button" onClick={() => navigate(unifiedSearchHref())}>كل النتائج ←</button>
             </div>
-          )}
+
+            {loading ? (
+              <div className={styles.loading} aria-hidden="true"><span /><span /><span /></div>
+            ) : error ? (
+              <div className={styles.empty}><strong>البحث السريع غير متاح الآن</strong><span>يمكنك متابعة البحث من صفحة النتائج الموحدة.</span></div>
+            ) : items.length ? (
+              <div className={styles.results}>
+                {items.map((item, index) => (
+                  <button
+                    key={`${item.kind}-${item.href}`}
+                    id={`home-search-result-${index}`}
+                    type="button"
+                    role="option"
+                    aria-selected={activeIndex === index}
+                    className={`${styles.result}${activeIndex === index ? ` ${styles.active}` : ''}`}
+                    onMouseEnter={() => setActiveIndex(index)}
+                    onClick={() => navigate(item.href)}
+                  >
+                    <span className={styles.icon} aria-hidden="true">{resultGlyph(item.kind)}</span>
+                    <span className={styles.copy}><strong>{item.title}</strong><small>{item.subtitle}</small></span>
+                    <i>{item.badge}</i>
+                  </button>
+                ))}
+              </div>
+            ) : suggestions.length ? (
+              <div className={styles.assist} aria-label="اقتراحات البحث">
+                <div className={styles.assistIntro}><strong>هل تقصد واحدًا من دول؟</strong><span>التصحيح لا يُطبّق تلقائيًا؛ اختاره لو هو المقصود.</span></div>
+                {suggestions.map((suggestion) => (
+                  <button key={`${suggestion.reason}-${suggestion.query}`} type="button" onClick={() => applySuggestion(suggestion)}>
+                    <span>{suggestion.reason}</span>
+                    <strong>«{suggestion.query}»</strong>
+                    <small>{suggestion.count.toLocaleString(NUMBER_LOCALE)} نتيجة</small>
+                  </button>
+                ))}
+              </div>
+            ) : (
+              <div className={styles.empty}><strong>جرّب عبارة أقصر أو مختلفة</strong><span>أو افتح صفحة البحث الموحد لرؤية كل الأنواع في مكان واحد.</span></div>
+            )}
+
+            <button type="button" className={styles.expanded} onClick={() => navigate(unifiedSearchHref())}>
+              كل نتائج «{trimmedQuery}»
+              <span aria-hidden="true">←</span>
+            </button>
+          </>
         </div>
       ) : null}
     </div>
