@@ -9,6 +9,7 @@ import { ActionIcon } from '@/components/action-icon';
 import { CategoryVisual } from '@/components/category-visual';
 import { HomeSmartSearch } from '@/components/home-smart-search';
 import { HomeHeroImage } from '@/components/home-hero-image';
+import { NaqadaFlourish } from '@/components/naqada-flourish';
 import { DeferredSiteReviews as SiteReviews } from '@/components/deferred-site-reviews';
 import { EntityDiscovery } from '@/components/entity-discovery';
 import { DeferredRoleModelFeature as RoleModelFeature } from '@/components/role-model-feature-placeholder';
@@ -124,6 +125,7 @@ export default async function HomePage() {
       <section className={styles.hero} aria-labelledby="home-title">
         <div className={styles.heroMesh} aria-hidden="true" />
         <div className={`shell ${styles.heroGrid}`}>
+          <span className={styles.heroDecor} aria-hidden="true"><NaqadaFlourish /></span>
           <div className={styles.heroCopy}>
             <div className={styles.heroMetaLine}>
               <span className={styles.liveBadge}><i aria-hidden="true" /> من أهل البلد، لأهل البلد</span>
@@ -132,7 +134,7 @@ export default async function HomePage() {
             <h1 id="home-title">دليل <em>نقادة</em></h1>
             <p className={styles.heroTagline}>بلدك كلّها، أقرب لك.</p>
             <p>خدمات مدينة نقادة وقراها ونجوعها، وأخبارها وحكايات أهلها. ابدأ باسم الخدمة أو المكان، ووصل للمعلومة اللي تهمك.</p>
-            <div className={styles.searchWrap}><HomeSmartSearch /></div>
+            <HomeSmartSearch />
             <nav className={styles.quickLinks} aria-label="وصول سريع">
               <span>جرّب تبحث عن</span>
               {featuredActivities.slice(0, 3).map((activity) => <Link prefetch={false} key={activity.slug} href={`/activities/${activity.slug}`}>{activity.searchLabel}</Link>)}
@@ -192,6 +194,7 @@ export default async function HomePage() {
           </article>
 
           <article className={styles.knowledgePanel}>
+            <NaqadaFlourish className={styles.panelArt} />
             <div data-section-heading><span>موسوعة نقادة</span><h2 id="home-knowledge-title">اعرف بلدك زين</h2><p>أماكن وناس وتراث من بلدنا، وكل معلومة معاها مصدرها. عشان الحكاية تبقى على بيّنة.</p></div>
             <div className={styles.knowledgeTopics}>
               <Link prefetch={false} href="/knowledge/places"><span>الأماكن</span><strong>{knowledgePlaces.length.toLocaleString(NUMBER_LOCALE)}</strong><small>موضعًا</small></Link>
@@ -214,6 +217,7 @@ export default async function HomePage() {
       <Suspense fallback={null}><HomeRecent /></Suspense>
 
       <section className={`shell ${styles.community}`} aria-labelledby="home-community-title">
+        <NaqadaFlourish className={styles.panelArt} />
         <div><span>دليل يبنيه أهله</span><h2 id="home-community-title">لقيت معلومة ناقصة؟ قول لنا.</h2><p>عينك معانا. ابعت التصحيح ومصدره، وإحنا نراجعه قبل ما ينزل.</p></div>
         <Link prefetch={false} href="/contribute"><ActionIcon name="add" /> أضف نشاطك</Link>
       </section>

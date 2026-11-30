@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation';
 import { trackEvent } from '@/lib/analytics-client';
 import { trackCompletedSearch } from '@/lib/search-tracking';
 import type { SearchRecoverySuggestion, SiteSearchKind } from '@/lib/site-search';
-import styles from './home-smart-search.module.css';
+import styles from '@/app/home.module.css';
 
 type SearchItem = {
   kind: SiteSearchKind;
@@ -158,8 +158,8 @@ export function HomeSmartSearch() {
   const showPanel = open && canSearch;
 
   return (
-    <div ref={rootRef} className={styles.root}>
-      <form className={styles.form} data-ui="home-search" role="search" onSubmit={submit}>
+    <div ref={rootRef} className={styles.searchWrap}>
+      <form data-ui="home-search" role="search" onSubmit={submit}>
         <span data-search-icon aria-hidden="true">
           <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8"><circle cx="10.5" cy="10.5" r="6.5" /><path d="m16 16 4.5 4.5" /></svg>
         </span>
@@ -182,7 +182,7 @@ export function HomeSmartSearch() {
           aria-autocomplete={canSearch ? 'list' : undefined}
         />
         {query ? <button type="button" className={styles.clear} onClick={() => { changeQuery(''); setOpen(true); }}>مسح</button> : null}
-        <button type="submit"><span>ابحث</span><b aria-hidden="true">←</b></button>
+        <button type="submit">ابحث</button>
       </form>
 
       {showPanel ? (
