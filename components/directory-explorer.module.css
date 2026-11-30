@@ -228,7 +228,7 @@
 @media(max-width:700px) { .tools { gap:10px; padding:12px; } .pills { flex-wrap:nowrap; overflow-x:auto; padding-bottom:6px; scrollbar-width:none; } .pills::-webkit-scrollbar { display:none; } }
 
 .searchField:focus-within { outline:2px solid #8bad8c; outline-offset:2px; }
-.searchField>svg { width:20px; height:20px; color:#5d7657; }
-.pills small { padding:1px 6px; border-radius:6px; background:#edf2e6; color:#425d3b; }
-.pills button.active small { background:#ffffff21; color:#fffdf3; }
+.searchField>svg { width:20px; height:20px; color:var(--text-muted); }
+.pills small { padding:1px 6px; border-radius:6px; background:#edf2e6; color:var(--text-body); }
+.pills button.active small { background:#ffffff21; color:var(--text-on-dark); }
 @media(max-width:620px) { .tools { grid-template-columns:repeat(2,minmax(0,1fr)); } .selectField:last-child { grid-column:1/-1; } .searchField input { font-size:var(--fs-base); } }
