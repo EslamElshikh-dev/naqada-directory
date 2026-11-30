@@ -202,8 +202,8 @@ export function HomeSmartSearch({ compact = false }: { compact?: boolean }) {
 
   return (
     <div ref={rootRef} className={styles.root}>
-      <form className={`hero-search ${styles.form}`} role="search" onSubmit={submit}>
-        <span className="hero-search__brand" aria-hidden="true">
+      <form className={styles.form} data-ui="home-search" role="search" onSubmit={submit}>
+        <span data-search-icon aria-hidden="true">
           <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8"><circle cx="10.5" cy="10.5" r="6.5" /><path d="m16 16 4.5 4.5" /></svg>
         </span>
         <label className="sr-only" htmlFor="home-search">ابحث في دليل وموسوعة نقادة</label>
