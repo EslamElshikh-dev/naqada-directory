@@ -52,7 +52,6 @@
   --nq-shadow: 0 18px 52px rgba(55, 30, 21, .085);
 }
 :root {
-  --nq-control-height: 44px;
   --nq-card-border: rgba(84, 49, 36, .105);
   --nq-card-shadow: 0 10px 30px rgba(55, 30, 21, .05);
   --nq-card-shadow-hover: 0 18px 42px rgba(55, 30, 21, .09);

@@ -9,12 +9,12 @@ import { ActionIcon } from '@/components/action-icon';
 import { CategoryVisual } from '@/components/category-visual';
 import { HomeSmartSearch } from '@/components/home-smart-search';
 import { HomeHeroImage } from '@/components/home-hero-image';
+import { NaqadaFlourish } from '@/components/naqada-flourish';
 import { DeferredSiteReviews as SiteReviews } from '@/components/deferred-site-reviews';
-import { BrandMark } from '@/components/brand-mark';
 import { EntityDiscovery } from '@/components/entity-discovery';
 import { DeferredRoleModelFeature as RoleModelFeature } from '@/components/role-model-feature-placeholder';
 import { activityLandings, getBusinessesForActivity } from '@/lib/activity-landings';
-import { localities, meta, officialLocalities } from '@/lib/data';
+import { categories, localities, meta, officialLocalities } from '@/lib/data';
 import { getPublicEditorialPosts, getPublicRoleModels } from '@/lib/article-content';
 import { editorialImagePath } from '@/lib/editorial-image-path';
 import { getActivityMedia } from '@/lib/category-media';
@@ -77,6 +77,11 @@ export default async function HomePage() {
     ...activityLandings.filter((item) => !priorityActivityNames.includes(item.name)),
   ].slice(0, 6);
   const places = catalog ? localitiesWithPublicCounts(localities, catalog.businesses) : localities;
+  const serviceCategories = categories.map(item => ({
+    ...item,
+    count: catalog ? catalog.businesses.filter(business => business.category === item.name).length : null,
+  })).filter(item => item.count !== 0);
+  const servicePlaces = catalog ? places.filter(item => item.businessCount > 0) : places;
   const official = new Set(officialLocalities.map(item => item.name));
   const topLocalities = places.filter(item => official.has(item.name) && item.businessCount > 0).slice(0, 10);
   const priorityLocalities = priorityLocalityNames.map(name => places.find(item => item.name === name)).filter((item): item is typeof places[number] => Boolean(item));
@@ -120,29 +125,20 @@ export default async function HomePage() {
       <section className={styles.hero} aria-labelledby="home-title">
         <div className={styles.heroMesh} aria-hidden="true" />
         <div className={`shell ${styles.heroGrid}`}>
+          <span className={styles.heroDecor} aria-hidden="true"><NaqadaFlourish /></span>
           <div className={styles.heroCopy}>
             <div className={styles.heroMetaLine}>
-              <span className={styles.liveBadge}><i /> دليل محلي متجدد باستمرار</span>
-              <span className={styles.location}>مركز نقادة · محافظة قنا</span>
+              <span className={styles.liveBadge}><i aria-hidden="true" /> من أهل البلد، لأهل البلد</span>
+              <span className={styles.location}><ActionIcon name="pin" /> نقادة · قنا</span>
             </div>
-            <span className={styles.heroEyebrow}>من أهل البلد، لأهل البلد</span>
             <h1 id="home-title">دليل <em>نقادة</em></h1>
-            <p>دليلك المحلي لخدمات مدينة نقادة وقراها ونجوعها بمحافظة قنا. دوّر على صيدلية أو طبيب أو مدرسة أو محل، وشوف فرص الشغل وأخبار البلد وحكايات أهلها.</p>
-            <div className={styles.searchWrap}><HomeSmartSearch compact /></div>
+            <p className={styles.heroTagline}>بلدك كلّها، أقرب لك.</p>
+            <p>خدمات مدينة نقادة وقراها ونجوعها، وأخبارها وحكايات أهلها. ابدأ باسم الخدمة أو المكان، ووصل للمعلومة اللي تهمك.</p>
+            <HomeSmartSearch />
             <nav className={styles.quickLinks} aria-label="وصول سريع">
-              <span>على طول</span>
+              <span>جرّب تبحث عن</span>
               {featuredActivities.slice(0, 3).map((activity) => <Link prefetch={false} key={activity.slug} href={`/activities/${activity.slug}`}>{activity.searchLabel}</Link>)}
             </nav>
-      <nav className={styles.routeRibbon} aria-label="اختار مشوارك في دليل نقادة">
-        {homeRoutes.map((route, index) => (
-          <Link key={route.href} href={route.href} prefetch={false} className={styles.routeCard} style={{ '--route-delay': `${index * 65}ms` } as CSSProperties}>
-            <span className={styles.routeIcon}><NavigationIcon name={route.icon} /></span>
-            <span className={styles.routeCopy}><strong>{route.title}</strong><small>{route.description}</small></span>
-            <ActionIcon name="arrow" />
-          </Link>
-        ))}
-      </nav>
-
             <div className={styles.trust} aria-label="إحصاءات الدليل">
               <span><b>{catalog ? catalog.businesses.length.toLocaleString(NUMBER_LOCALE) : '—'}</b><small>خدمة ونشاط</small></span>
               <span><b>{meta.localityCount.toLocaleString(NUMBER_LOCALE)}</b><small>قرية وموضعًا</small></span>
@@ -154,22 +150,36 @@ export default async function HomePage() {
             <HomeHeroImage />
             <span className={styles.placeShade} aria-hidden="true" />
             <div className={styles.placeTop}>
-              <span className={styles.placeBrand}><BrandMark /></span>
-              <span>صورة تعبيرية محلية</span>
+              <span><ActionIcon name="pin" /> من روح المكان</span>
+              <small>صورة تعبيرية محلية</small>
             </div>
             <div className={styles.placeCaption}>
               <span>مركز نقادة · محافظة قنا</span>
-              <strong>بلدنا… ونعرفها زين.</strong>
-              <Link prefetch={false} href="/villages">خد لك لفّة في القرى <b aria-hidden="true">←</b></Link>
+              <strong>لكل بلد حكاية.<br />ولكل مشوار بداية.</strong>
+              <Link prefetch={false} href="/villages">اكتشف قرى نقادة <ActionIcon name="arrow" /></Link>
             </div>
           </aside>
         </div>
-
+        <nav className={`shell ${styles.routeRibbon}`} aria-label="اختار مشوارك في دليل نقادة">
+          {homeRoutes.map((route, index) => (
+            <Link key={route.href} href={route.href} prefetch={false} className={styles.routeCard} style={{ '--route-delay': `${index * 65}ms` } as CSSProperties}>
+              <span className={styles.routeIcon}><NavigationIcon name={route.icon} /></span>
+              <span className={styles.routeCopy}><strong>{route.description}</strong><small>{['احتياجاتك اليومية', 'باب رزق جديد', 'تابع أخبار بلدك', 'ابدأ من مكانك'][index]}</small></span>
+              <ActionIcon name="arrow" />
+            </Link>
+          ))}
+        </nav>
       </section>
 
       <section className={`shell ${styles.section}`} id="home-services" aria-labelledby="home-services-title">
+        <form className={styles.localService} data-ui="home-local-service" role="search" aria-label="الخدمات حسب القرية" action="/directory/" method="get">
+          <div><span>خطوتين وتوصل</span><h2>خدمتك في بلدك</h2><p>اختار نوع الخدمة والمكان اللي يهمك.</p></div>
+          <label htmlFor="home-category"><span>بتدوّر على إيه؟</span><select id="home-category" name="category" defaultValue=""><option value="">كل الخدمات</option>{serviceCategories.map(item => <option key={item.slug} value={item.name}>{item.shortLabel}{item.count === null ? '' : ` (${item.count.toLocaleString(NUMBER_LOCALE)})`}</option>)}</select></label>
+          <label htmlFor="home-locality"><span>في أي بلد؟</span><select id="home-locality" name="locality" defaultValue=""><option value="">كل المناطق</option>{servicePlaces.map(item => <option key={item.slug} value={item.name}>{item.name}{catalog ? ` (${item.businessCount.toLocaleString(NUMBER_LOCALE)})` : ''}</option>)}</select></label>
+          <button type="submit">شوف الأنشطة <ActionIcon name="arrow" /></button>
+        </form>
         <div data-section-heading className={styles.sectionHead}>
-          <div><span>قريب منك</span><h2 id="home-services-title">مشوارك على فين النهارده؟</h2><p>صيدليات وأطباء ومدارس ومطاعم ومحلات في نقادة. افتح الخدمة للوصول إلى الأسماء والعناوين وأرقام التواصل وروابط الخرائط حسب البيانات المنشورة، أو ابدأ بدليل قريتك.</p></div>
+          <div><span>احتياجاتك اليومية</span><h2 id="home-services-title">مشوارك على فين النهارده؟</h2><p>صيدليات وأطباء ومدارس ومطاعم ومحلات في نقادة. اختار الخدمة وشوف العناوين ووسائل التواصل المتاحة.</p></div>
           <Link prefetch={false} href="/activities">كل الخدمات <ActionIcon name="arrow" /></Link>
         </div>
         <HomeServiceGrid activities={featuredActivities} catalog={catalog} />
@@ -184,6 +194,7 @@ export default async function HomePage() {
           </article>
 
           <article className={styles.knowledgePanel}>
+            <NaqadaFlourish className={styles.panelArt} />
             <div data-section-heading><span>موسوعة نقادة</span><h2 id="home-knowledge-title">اعرف بلدك زين</h2><p>أماكن وناس وتراث من بلدنا، وكل معلومة معاها مصدرها. عشان الحكاية تبقى على بيّنة.</p></div>
             <div className={styles.knowledgeTopics}>
               <Link prefetch={false} href="/knowledge/places"><span>الأماكن</span><strong>{knowledgePlaces.length.toLocaleString(NUMBER_LOCALE)}</strong><small>موضعًا</small></Link>
@@ -206,6 +217,7 @@ export default async function HomePage() {
       <Suspense fallback={null}><HomeRecent /></Suspense>
 
       <section className={`shell ${styles.community}`} aria-labelledby="home-community-title">
+        <NaqadaFlourish className={styles.panelArt} />
         <div><span>دليل يبنيه أهله</span><h2 id="home-community-title">لقيت معلومة ناقصة؟ قول لنا.</h2><p>عينك معانا. ابعت التصحيح ومصدره، وإحنا نراجعه قبل ما ينزل.</p></div>
         <Link prefetch={false} href="/contribute"><ActionIcon name="add" /> أضف نشاطك</Link>
       </section>

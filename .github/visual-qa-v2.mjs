@@ -94,7 +94,7 @@ async function inspectRoute(viewportName, width, height, routeName, path) {
         const rect = nav.getBoundingClientRect();
         return rect.height > 0 && rect.top >= 0 && rect.bottom <= window.innerHeight + 1;
       })(),
-      heroControlsClipped: [...document.querySelectorAll('.home-hero .hero__content, .home-hero .hero-search, .home-hero .hero-search button[type="submit"]')].some((el) => {
+      heroControlsClipped: [...document.querySelectorAll('[data-ui="home-search"], [data-ui="home-search"] button[type="submit"]')].some((el) => {
         const rect = el.getBoundingClientRect();
         return rect.width > 0 && (rect.left < -1 || rect.right > window.innerWidth + 1);
       }),
