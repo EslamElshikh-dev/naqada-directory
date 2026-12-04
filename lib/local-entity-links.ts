@@ -7,7 +7,12 @@ import type { RoleModel } from './role-models';
 // does not establish a person's birth place or a connection to another village.
 export function localityForRoleModel(person: Pick<RoleModel, 'locality'>) {
   const labels = person.locality.split(/[·،]/).map((value) => normalizeArabic(canonicalLocalityName(value.trim())));
-  return localities.find((place) => place.name !== 'مركز نقادة' && labels.includes(normalizeArabic(place.name)));
+  // Authored labels run from the specific place to its parent context. Catalog
+  // order reflects business counts and must not choose the story's locality.
+  for (const label of labels) {
+    const place = localities.find((item) => item.name !== 'مركز نقادة' && normalizeArabic(item.name) === label);
+    if (place) return place;
+  }
 }
 
 export function roleModelsForLocality(people: RoleModel[], localityName: string) {
