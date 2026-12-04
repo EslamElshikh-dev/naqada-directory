@@ -72,11 +72,20 @@ for (let index = 0; index < localityEntries.length; index += 4) {
   localities.push(...batch);
 }
 const bashlaw = await page('/villages/بشلاو/');
-const ahmed = storyEntries.find(story => normalizedPath(story.url).includes('ahmed-sayed-ahmed-farrag'));
-if (ahmed) {
-  assert.ok(bashlaw.links.has(normalizedPath(ahmed.url)), 'Explicit locality must link its published story');
-  const article = await page(new URL(ahmed.url).pathname);
+const bashlawStories = [];
+for (const slug of ['ahmed-sayed-ahmed-farrag', 'aya-refai-abdelshafi']) {
+  const story = storyEntries.find(item => normalizedPath(item.url) === '/role-models/' + slug);
+  if (!story) continue; // Respect an intentional withdrawal through the editor.
+  const storyPath = normalizedPath(story.url);
+  assert.ok(bashlaw.links.has(storyPath), 'Explicit locality must link its published story: ' + slug);
+  const anchor = [...bashlaw.main.matchAll(/<a\b[^>]*\bhref="([^"]+)"[^>]*>/g)].find(match => normalizedPath(match[1]) === storyPath);
+  assert.ok(anchor, 'The locality discovery link must be an HTML anchor: ' + slug);
+  assert.doesNotMatch(anchor[0], /\brel="[^"]*\bnofollow\b/i, 'Locality discovery must allow following: ' + slug);
+  const article = await page(new URL(story.url).pathname);
+  assert.equal(article.noindex, false, slug);
+  assert.ok(sitemapPaths.has(storyPath), 'Published story must remain in the sitemap: ' + slug);
   assert.ok(article.links.has(normalizedPath('/villages/بشلاو/')), 'Story must link its explicit locality');
+  bashlawStories.push(slug);
 }
-console.log(JSON.stringify({ checked: 'public entity discovery and technical indexability; not Google indexing', homepageStoryLinks: storyEntries.length, sourceReviewedBiographies: biographyResults, sourceReferencesIndexable: pendingRecords.length, editorialStatePreserved: true, localityPages: localities.length, localityIndexable: localities.filter(item => !item.noindex).length, localities, }, null, 2));
+console.log(JSON.stringify({ checked: 'public entity discovery and technical indexability; not Google indexing', homepageStoryLinks: storyEntries.length, bashlawStories, sourceReviewedBiographies: biographyResults, sourceReferencesIndexable: pendingRecords.length, editorialStatePreserved: true, localityPages: localities.length, localityIndexable: localities.filter(item => !item.noindex).length, localities, }, null, 2));
 
