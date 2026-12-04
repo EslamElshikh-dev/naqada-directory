@@ -51,7 +51,7 @@ for (const path of resultPaths) {
 }
 
 await document('/directory/?q=كاش', true);
-await document('/knowledge/places/عزبة-إدريس/', true);
+await document('/knowledge/places/عزبة-إدريس/');
 
 const priorityResponse = await fetch(base + '/priority/sitemap.xml', { signal: AbortSignal.timeout(30_000) });
 assert.equal(priorityResponse.status, 200);
@@ -60,4 +60,4 @@ const priority = [...priorityXml.matchAll(/<loc>([^<]+)<\/loc>/g)].map(match => 
 assert.equal(priority.length, 18, 'Keep the existing focused crawl set');
 for (const url of priority) await document(new URL(url).pathname);
 
-console.log(JSON.stringify({ checked: 'initial HTML, canonical, robots, visible discovery and current priority pages', homeDiscoveryLinks: featured.length, listingDocuments: resultPaths.length, priorityPages: priority.length, intentionalNoindexDocuments: 2 }));
+console.log(JSON.stringify({ checked: 'initial HTML, canonical, robots, visible discovery and current priority pages', homeDiscoveryLinks: featured.length, listingDocuments: resultPaths.length, priorityPages: priority.length, indexableReferenceDocuments: 1, intentionalNoindexDocuments: 1 }));

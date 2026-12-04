@@ -4,7 +4,7 @@ import { absoluteUrl, buildPageMetadata, jsonLdStringify } from '@/lib/site';
 import Link from 'next/link';
 import { KnowledgeSectionNav } from '@/components/knowledge-section-nav';
 import { EntityDiscovery } from '@/components/entity-discovery';
-import { indexableKnowledgePeople, knowledgePeople, primaryKnowledgeContributor } from '@/lib/knowledge';
+import { hasPublishedKnowledgeSummary, knowledgePeople, primaryKnowledgeContributor, publishedKnowledgePeople } from '@/lib/knowledge';
 import styles from '../knowledge.module.css';
 import v3Styles from '../knowledge-v3.module.css';
 
@@ -40,22 +40,22 @@ export default function KnowledgePeoplePage() {
   return <main id="main-content" className="page-main">
     <section className={styles.hero}><div className={`shell ${styles.heroGrid}`}>
       <div><span className={styles.eyebrow}>العلماء والكتّاب والشعراء وفن الواو</span><h1>أعلام وشخصيات <em>نقادة</em></h1><p>تعرّف على الأسماء الواردة في مصادر نقادة المحلية، واقرأ النبذات التي استُكملت مراجعتها بمصادرها. تبقى السجلات الأولية متاحة للقراءة إلى أن يكتمل توثيق تفاصيلها.</p></div>
-      <aside className={styles.stats}><span><b>{knowledgePeople.length.toLocaleString(NUMBER_LOCALE)}</b><small>سجلًا مرجعيًا</small></span><span><b>{indexableKnowledgePeople.length.toLocaleString(NUMBER_LOCALE)}</b><small>نبذة منشورة بالمصادر</small></span></aside>
+      <aside className={styles.stats}><span><b>{knowledgePeople.length.toLocaleString(NUMBER_LOCALE)}</b><small>سجلًا مرجعيًا</small></span><span><b>{publishedKnowledgePeople.length.toLocaleString(NUMBER_LOCALE)}</b><small>نبذة منشورة بالمصادر</small></span></aside>
     </div></section>
     <div className={`shell ${v3Styles.navWrap}`}><KnowledgeSectionNav current="people" /></div>
     <div className={`shell ${styles.wrap}`}>
       <Link prefetch={false} className={styles.back} href="/knowledge">موسوعة نقادة</Link>
       <section className={styles.attribution}><div className={styles.seal}>أد</div><div><h2>إسناد السجل</h2><p>{primaryKnowledgeContributor.attributionFull}</p></div></section>
-      <EntityDiscovery id="people-published-title" title="نبذات منشورة عن أعلام نقادة" links={indexableKnowledgePeople.map(person => ({ name: person.name, href: `/knowledge/people/${encodeURIComponent(person.slug)}/`, context: person.professionTags.join(' · ') }))} />
+      <EntityDiscovery id="people-published-title" title="نبذات منشورة عن أعلام نقادة" links={publishedKnowledgePeople.map(person => ({ name: person.name, href: `/knowledge/people/${encodeURIComponent(person.slug)}/`, context: person.professionTags.join(' · ') }))} />
       <nav className={v3Styles.jumpRail} aria-label="مجموعات الأعلام">{groups.map((group, index) => <a key={group.name} href={`#people-group-${index + 1}`}><span>{group.name}</span><small>{group.people.length.toLocaleString(NUMBER_LOCALE)}</small></a>)}</nav>
       {groups.map((group, index) => <section className={v3Styles.groupSection} id={`people-group-${index + 1}`} key={group.name}>
         <div className={v3Styles.groupHeader}><div><span>مجموعة من السجل المرجعي</span><h2>{group.name}</h2></div><div className={v3Styles.groupCount}>{group.people.length.toLocaleString(NUMBER_LOCALE)} سجلًا</div></div>
         <div className={styles.grid}>{group.people.map((person) => <article className={styles.card} key={person.id}>
           <div className={styles.cardTop}><span className={styles.cardBadge}>{person.group}</span></div>
           <h3>{person.name}</h3>
-          {person.summary ? <p>{person.summary}</p> : null}
+          {hasPublishedKnowledgeSummary(person) ? <p>{person.summary}</p> : null}
           <div className={styles.tags}>{person.professionTags.map((tag) => <span className={styles.tag} key={tag}>{tag}</span>)}{person.placeTags.map((tag) => <span className={styles.tag} key={tag}>{tag}</span>)}</div>
-          <Link prefetch={false} href={`/knowledge/people/${encodeURIComponent(person.slug)}/`}>{person.summary ? `اقرأ نبذة ${person.name}` : `سجل ${person.name}`}</Link>
+          <Link prefetch={false} href={`/knowledge/people/${encodeURIComponent(person.slug)}/`}>{hasPublishedKnowledgeSummary(person) ? `اقرأ نبذة ${person.name}` : `سجل ${person.name}`}</Link>
         </article>)}</div>
       </section>)}
       <EntityDiscovery id="people-place-guides-title" title="اكتشف المكان وحكايات أهله" links={[

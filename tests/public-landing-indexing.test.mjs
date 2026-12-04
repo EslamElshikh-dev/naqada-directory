@@ -48,7 +48,7 @@ const historical = [listing('old-1', places[0].name, categories[0].name, '2026-0
 const current = [listing('new-1', places[1].name, categories[1].name, '2026-12-01'), listing('new-2', places[1].name, categories[1].name, '2026-11-30'), listing('guide-1', places[2].name, categories[2].name, '2026-12-02')];
 const article = name => name === places[2].name ? { modifiedAt: '2026-09-04', seoTitle: 'دليل موضع موثق', description: 'مادة محلية موثقة' } : null;
 
-function harness(businesses, { people = [], stories = [] } = {}) {
+function harness(businesses, { people = [], stories = [], ownerListings = [], knowledgeCatalog } = {}) {
   const load = loader({
     '@/lib/data': { categories, localities: places, canonicalLocalityName: actual('./lib/data').canonicalLocalityName, getLocalityBySlug: slug => places.find(item => item.slug === slug), getCategoryBySlug: slug => categories.find(item => item.slug === slug) },
     '@/lib/curated-content': { getPublicBusinessCatalog: async () => ({ businesses, directoryBusinesses: businesses }) },
@@ -57,18 +57,20 @@ function harness(businesses, { people = [], stories = [] } = {}) {
     '@/lib/article-document': { readArticleDocument: () => null },
     '@/lib/village-articles': { getVillageArticle: article },
     '@/lib/activity-landings': { activityLandings: landings, getBusinessesForActivity: (item, source = historical) => activity.getBusinessesForActivity(item, source) },
-    '@/lib/knowledge': { indexableKnowledgePlaces: [], indexableKnowledgeHeritage: [], indexableKnowledgePeople: people, primaryKnowledgeContributor: { slug: 'source' }, knowledgePlaceForLocality: () => undefined, publishedKnowledgePeopleForLocality: name => people.filter(person => person.placeTags.includes(name)) },
+    '@/lib/knowledge': knowledgeCatalog ?? { indexableKnowledgePlaces: [], indexableKnowledgeHeritage: [], indexableKnowledgePeople: people, primaryKnowledgeContributor: { slug: 'source' }, knowledgePlaceForLocality: () => undefined, publishedKnowledgePeopleForLocality: name => people.filter(person => person.placeTags.includes(name)) },
     '@/lib/local-entity-links': { roleModelsForLocality: (items, name) => items.filter(person => person.locality === name) },
-    '@/lib/owner-listings': { getPublishedOwnerListings: async () => [] },
+    '@/lib/owner-listings': { getPublishedOwnerListings: async () => ownerListings },
     '@/lib/home-content': date,
     '@/lib/site': site,
     '@/components/directory-explorer': {}, '@/components/brand-mark': {}, '@/components/share-actions': {},
     '@/components/service-locality-discovery': {}, '@/components/utility-page-header': {},
+    '@/components/knowledge-section-nav': {}, '@/components/related-knowledge': {},
   });
   return {
     sitemap: load('./app/sitemap').default,
     villageMetadata: load('./app/villages/[slug]/public-document').generateMetadata,
     categoryMetadata: load('./app/directory/[category]/public-document').generateMetadata,
+    knowledgeMetadata: (kind, slug) => load(`./app/knowledge/${kind}/[slug]/page`).generateMetadata({ params: Promise.resolve({ slug }) }),
   };
 }
 
@@ -139,4 +141,93 @@ test('locality dates include changes to the biographies and stories actually lin
   assert.equal(byPath.get('/villages/old-place/').lastModified.toISOString(), '2026-11-30T00:00:00.000Z');
   assert.equal(byPath.get('/villages/guide-place/').lastModified.toISOString(), '2026-11-29T02:51:41.000Z');
   assert.equal(byPath.get('/role-models/story/').lastModified.toISOString(), '2026-11-29T02:51:41.000Z');
+});
+
+test('reviewed owner activities enter the sitemap at their exact canonical URL with one trailing slash', async () => {
+  const reviewed = { status: 'published', reviewed_at: '2026-10-17T12:00:00Z', copy_reviewed_at: '2026-10-18T12:00:00Z' };
+  const ownerListings = [
+    { ...reviewed, id: '7828410d-1d6b-4ab9-8394-6a266d0bcf2e', name: 'اسم لا يغيّر المسار المراجع', updated_at: '2026-10-18T12:30:00Z' },
+    { ...reviewed, id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', name: 'Fresh Business', updated_at: '2026-11-20T09:00:00Z' },
+    { ...reviewed, id: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', name: 'Awaiting review', updated_at: '2026-12-01T00:00:00Z', reviewed_at: null },
+    { ...reviewed, id: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc', name: 'Awaiting copy review', updated_at: '2026-12-01T00:00:00Z', copy_reviewed_at: null },
+    { ...reviewed, id: 'dddddddd-dddd-4ddd-8ddd-dddddddddddd', name: 'Awaiting both reviews', updated_at: '2026-12-01T00:00:00Z', reviewed_at: null, copy_reviewed_at: null },
+  ];
+  const entries = await harness([], { ownerListings }).sitemap();
+  const activities = entries.filter(entry => new URL(entry.url).pathname.startsWith('/activity/'));
+  assert.deepEqual(Array.from(activities, entry => entry.url), [
+    `${site.siteConfig.url}/activity/${encodeURIComponent('تسويق-مدينه-نقاده')}/`,
+    `${site.siteConfig.url}/activity/fresh-business-aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/`,
+  ], 'Only listings with both reviews belong in the sitemap, using the published canonical path');
+  assert.deepEqual(Array.from(activities, entry => entry.lastModified.toISOString()), [
+    '2026-10-18T12:30:00.000Z', '2026-11-20T09:00:00.000Z',
+  ], 'URL normalization must not re-date owner content');
+  assert.equal(entries.filter(entry => entry.url === `${site.siteConfig.url}/`).length, 1, 'Keep the root canonical exactly once');
+  assert.ok(entries.every(entry => !new URL(entry.url).pathname.includes('//')), 'No sitemap path contains a double slash');
+});
+
+test('the eight failed December validation examples become indexable under the approved reference policy', async () => {
+  const { sitemap, knowledgeMetadata } = harness([], { knowledgeCatalog: actual('./lib/knowledge') });
+  const sitemapPaths = new Set((await sitemap()).map(entry => decodeURIComponent(new URL(entry.url).pathname)));
+  // The owner approved indexing confirmed source records on 4 December 2026.
+  // Eligibility no longer mislabels an incomplete summary as a published biography.
+  const examples = [
+    ['heritage', 'دير-رئيس-الملائكة-ميخائيل'],
+    ['places', 'نجع-الخرابيش'],
+    ['places', 'نجع-الصدر'],
+    ['places', 'عزبة-عوض-الله-الجديدة'],
+    ['places', 'نجع-الشيخ-نصر'],
+    ['places', 'جزيرة-أحمد-سعد'],
+    ['places', 'نجع-أبو-ضوى'],
+    ['places', 'عزبة-عبد-الكريم'],
+  ];
+  for (const [kind, slug] of examples) {
+    const path = `/knowledge/${kind}/${slug}/`;
+    const metadata = await knowledgeMetadata(kind, slug);
+    assert.equal(decodeURIComponent(metadata.alternates.canonical), path, 'The example must resolve to its own existing record');
+    assert.notEqual(metadata.robots.index, false, path);
+    assert.equal(sitemapPaths.has(path), true, path);
+  }
+});
+
+test('all knowledge detail routes agree with the sitemap on confirmed record eligibility', async () => {
+  const catalog = actual('./lib/knowledge');
+  const { sitemap, knowledgeMetadata } = harness([], { knowledgeCatalog: catalog });
+  const paths = (await sitemap()).map(entry => decodeURIComponent(new URL(entry.url).pathname));
+  for (const [kind, records] of [['people', catalog.knowledgePeople], ['places', catalog.knowledgePlaces], ['heritage', catalog.knowledgeHeritage]]) {
+    assert.equal(paths.filter(path => path.startsWith(`/knowledge/${kind}/`) && path.split('/').length === 5).length, records.length, kind);
+    for (const record of records) {
+      const path = `/knowledge/${kind}/${record.slug}/`;
+      const metadata = await knowledgeMetadata(kind, record.slug);
+      assert.equal(decodeURIComponent(metadata.alternates.canonical), path);
+      assert.notEqual(metadata.robots.index, false, path);
+      assert.equal(paths.filter(candidate => candidate === path).length, 1, path);
+    }
+    const missing = await knowledgeMetadata(kind, 'missing-reference-for-indexing-test');
+    assert.equal(missing.robots.index, false);
+    assert.equal(missing.alternates.canonical, null);
+  }
+});
+
+test('people references are indexable without changing pending summaries into published biographies', async () => {
+  const { sitemap, knowledgeMetadata } = harness([], { knowledgeCatalog: actual('./lib/knowledge') });
+  const sitemapPaths = new Set((await sitemap()).map(entry => decodeURIComponent(new URL(entry.url).pathname)));
+  for (const [slug, published] of [['الطيب-أديب', true], ['محمود-مسعود-شيبة', false], ['محمد-شوقي-كمال', false]]) {
+    const path = `/knowledge/people/${slug}/`;
+    const metadata = await knowledgeMetadata('people', slug);
+    assert.equal(decodeURIComponent(metadata.alternates.canonical), path, 'The example must resolve to its own existing record');
+    assert.notEqual(metadata.robots.index, false, path);
+    assert.equal(sitemapPaths.has(path), true, path);
+    const catalog = actual('./lib/knowledge');
+    assert.equal(catalog.hasPublishedKnowledgeSummary(catalog.getKnowledgePerson(slug)), published, path);
+  }
+});
+
+test('indexable source records do not expose pending draft summaries through metadata', async () => {
+  const catalog = actual('./lib/knowledge');
+  const original = catalog.getKnowledgePerson('محمود-مسعود-شيبة');
+  const draft = { ...original, editorialStatus: 'summary_pending', summary: 'UNREVIEWED_DRAFT_MUST_NOT_BE_EXPOSED' };
+  const { knowledgeMetadata } = harness([], { knowledgeCatalog: { ...catalog, getKnowledgePerson: () => draft } });
+  const metadata = await knowledgeMetadata('people', draft.slug);
+  assert.notEqual(metadata.robots.index, false);
+  assert.ok(!metadata.description.includes(draft.summary));
 });
