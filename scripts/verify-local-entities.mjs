@@ -47,14 +47,16 @@ for (const record of published) {
   biographyResults.push({ path: decodeURIComponent(path), name: record.name, status: 200, noindex: false, homepageLink: true, sitemap: true });
 }
 const pendingRecords = records.filter(record => reviews[record.id]?.editorialStatus !== 'published');
-assert.ok(pendingRecords.length, 'At least one source-only reference must remain excluded');
+assert.ok(pendingRecords.length, 'Source-only references remain distinct from reviewed biographies');
 assert.ok(pendingRecords.some(record => record.id === 'person-012'), 'The unapproved biography must remain pending');
 assert.ok(pendingRecords.some(record => record.id === 'person-057'), 'The duplicate record must remain pending');
 for (const pending of pendingRecords) {
   const pendingPath = '/knowledge/people/' + encodeURIComponent(pending.id === 'person-057' ? 'دسوقي-الخطاري-فن-الواو' : pending.slug) + '/';
   const reference = await page(pendingPath);
-  assert.equal(reference.noindex, true, 'Unreviewed references remain excluded: ' + pending.id);
-  assert.ok(!sitemapPaths.has(normalizedPath(pendingPath)), 'Unreviewed reference entered sitemap: ' + pending.id);
+  assert.equal(reference.noindex, false, 'Confirmed source references are indexable: ' + pending.id);
+  assert.ok(sitemapPaths.has(normalizedPath(pendingPath)), 'Confirmed reference missing from sitemap: ' + pending.id);
+  assert.ok(people.links.has(normalizedPath(pendingPath)), 'Reference missing from its hub: ' + pending.id);
+  assert.ok(!reference.schemas.some(item => item['@type'] === 'WebPage' && item.mainEntity?.['@type'] === 'Person'), 'Reference must not claim a reviewed biography: ' + pending.id);
 }
 const villagesCollection = villages.schemas.find(item => item['@type'] === 'CollectionPage');
 const localityEntries = villagesCollection.mainEntity.itemListElement;
@@ -76,5 +78,5 @@ if (ahmed) {
   const article = await page(new URL(ahmed.url).pathname);
   assert.ok(article.links.has(normalizedPath('/villages/بشلاو/')), 'Story must link its explicit locality');
 }
-console.log(JSON.stringify({ checked: 'public entity discovery and technical indexability; not Google indexing', homepageStoryLinks: storyEntries.length, sourceReviewedBiographies: biographyResults, referenceOnlyNoindex: true, localityPages: localities.length, localityIndexable: localities.filter(item => !item.noindex).length, localities, }, null, 2));
+console.log(JSON.stringify({ checked: 'public entity discovery and technical indexability; not Google indexing', homepageStoryLinks: storyEntries.length, sourceReviewedBiographies: biographyResults, sourceReferencesIndexable: pendingRecords.length, editorialStatePreserved: true, localityPages: localities.length, localityIndexable: localities.filter(item => !item.noindex).length, localities, }, null, 2));
 

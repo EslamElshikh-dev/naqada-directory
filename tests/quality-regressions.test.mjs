@@ -166,32 +166,48 @@ test('compact locality people lists show a repeated source name once without del
   assert.equal(knowledge.knowledgePeople.filter((item) => item.name === 'دسوقي الخطاري').length, 2);
 });
 
-test('knowledge records need a published summary before becoming eligible for indexing', () => {
+test('editorial publication still needs a reviewed nonempty summary independently of indexing', () => {
   for (const record of [
     { editorialStatus: 'summary_pending' },
     { editorialStatus: 'summary_pending', summary: 'مسودة لم تُراجع' },
     { editorialStatus: 'published' },
     { editorialStatus: 'published', summary: '   ' },
     { editorialStatus: 'unknown', summary: 'نص غير معتمد' },
-  ]) assert.equal(knowledge.isKnowledgeRecordIndexable(record), false);
-  assert.equal(knowledge.isKnowledgeRecordIndexable({ editorialStatus: 'published', summary: 'نبذة تحريرية معتمدة بالمصدر.' }), true);
+  ]) assert.equal(knowledge.hasPublishedKnowledgeSummary(record), false);
+  assert.equal(knowledge.hasPublishedKnowledgeSummary({ editorialStatus: 'published', summary: 'نبذة تحريرية معتمدة بالمصدر.' }), true);
 });
 
-test('reference-only people and heritage stay available while excluded from indexable collections', () => {
+test('indexable knowledge references require a real identity and resolved source attribution', () => {
+  const reference = knowledge.getKnowledgePerson('محمود-مسعود-شيبة');
+  assert.equal(knowledge.isKnowledgeRecordIndexable(reference), true);
+  assert.equal(knowledge.hasPublishedKnowledgeSummary(reference), false);
+  for (const change of [
+    { id: '' }, { name: '   ' }, { slug: '' }, { sourceId: '' }, { contributorId: '' },
+    { verification: 'pending' }, { sourceId: 'unknown-source' }, { contributorId: 'unknown-contributor' },
+  ]) assert.equal(knowledge.isKnowledgeRecordIndexable({ ...reference, ...change }), false, JSON.stringify(change));
+  assert.equal(knowledge.isKnowledgeRecordIndexable({ ...reference, editorialStatus: 'summary_pending', summary: 'مسودة لم تُراجع' }), true);
+});
+
+test('all confirmed source records are indexable while reference summaries keep their editorial state', () => {
   for (const [records, indexable] of [
     [knowledge.knowledgePeople, knowledge.indexableKnowledgePeople],
     [knowledge.knowledgeHeritage, knowledge.indexableKnowledgeHeritage],
+    [knowledge.knowledgePlaces, knowledge.indexableKnowledgePlaces],
   ]) {
     assert.ok(records.length > 0);
-    const pending = records.filter((record) => record.editorialStatus === 'summary_pending');
-    assert.ok(pending.length > 0);
-    assert.ok(pending.every((record) => !indexable.includes(record)));
+    assert.equal(indexable.length, records.length);
+    assert.ok(records.every((record) => indexable.includes(record)));
     assert.ok(indexable.every(knowledge.isKnowledgeRecordIndexable));
   }
+  const pending = [...knowledge.knowledgePeople, ...knowledge.knowledgeHeritage].filter(record => record.editorialStatus === 'summary_pending');
+  assert.ok(pending.length > 0);
+  assert.ok(pending.every(record => !knowledge.hasPublishedKnowledgeSummary(record)));
+  assert.ok(knowledge.publishedKnowledgePeople.every(knowledge.hasPublishedKnowledgeSummary));
+  assert.ok(knowledge.publishedKnowledgePeople.length < knowledge.indexableKnowledgePeople.length);
 });
 
 test('reviewed biographies expose source-backed copy while source-only names stay pending', () => {
-  for (const person of knowledge.indexableKnowledgePeople) {
+  for (const person of knowledge.publishedKnowledgePeople) {
     assert.equal(person.editorialStatus, 'published');
     assert.ok(person.summary?.trim());
     assert.ok(person.sections?.length >= 2);
@@ -205,7 +221,8 @@ test('reviewed biographies expose source-backed copy while source-only names sta
   assert.ok(!researcher.professionTags.includes('طبيب/أكاديمي'));
   assert.equal(knowledge.isKnowledgeRecordIndexable(knowledge.getKnowledgePerson('محمد-بن-إدريس-القمولي')), true);
   for (const slug of ['محمد-بن-إسماعيل-النقادي', 'دسوقي-الخطاري-فن-الواو']) {
-    assert.equal(knowledge.isKnowledgeRecordIndexable(knowledge.getKnowledgePerson(slug)), false);
+    assert.equal(knowledge.isKnowledgeRecordIndexable(knowledge.getKnowledgePerson(slug)), true);
+    assert.equal(knowledge.hasPublishedKnowledgeSummary(knowledge.getKnowledgePerson(slug)), false);
   }
 });
 

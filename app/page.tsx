@@ -21,7 +21,7 @@ import { getActivityMedia } from '@/lib/category-media';
 import { getPublicBusinessCatalog } from '@/lib/curated-content';
 import { publicBusinessHref } from '@/lib/business-links';
 import { localitiesWithPublicCounts } from '@/lib/public-localities';
-import { indexableKnowledgePeople, knowledgeHeritage, knowledgePeople, knowledgePlaces, primaryKnowledgeContributor } from '@/lib/knowledge';
+import { knowledgeHeritage, knowledgePeople, knowledgePlaces, primaryKnowledgeContributor, publishedKnowledgePeople } from '@/lib/knowledge';
 import { absoluteUrl, jsonLdStringify, siteConfig } from '@/lib/site';
 import { priorityActivityNames, priorityLocalityNames } from '@/lib/seo-priorities';
 import { villageArticleAuthor } from '@/lib/village-articles';
@@ -89,7 +89,7 @@ export default async function HomePage() {
   ];
   const personLinks = [
     ...publishedPeople.map(person => ({ name: person.name, href: `/role-models/${person.slug}/`, context: person.locality })),
-    ...indexableKnowledgePeople.map(person => ({ name: person.name, href: `/knowledge/people/${encodeURIComponent(person.slug)}/`, context: person.professionTags.join(' · ') })),
+    ...publishedKnowledgePeople.map(person => ({ name: person.name, href: `/knowledge/people/${encodeURIComponent(person.slug)}/`, context: person.professionTags.join(' · ') })),
   ];
   const discoveryLinks = [
     ...featuredActivities.map(activity => ({ name: activity.name, url: absoluteUrl(`/activities/${encodeURIComponent(activity.slug)}`) })),

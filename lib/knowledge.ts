@@ -52,7 +52,19 @@ export function sourceById(id:string){return knowledgeSources.find((item)=>item.
 export function contributorById(id:string){return knowledgeContributors.find((item)=>item.id===id);}
 export function knowledgeAttribution(contributorId?:string){const contributor=contributorById(contributorId||knowledgeSummary.primaryContributorId)||primaryKnowledgeContributor;return contributor.attributionFull;}
 
-export function isKnowledgePlaceIndexable(place:KnowledgePlace){
+type KnowledgeReferenceIdentity = Pick<KnowledgePlace, 'id' | 'name' | 'slug' | 'sourceId' | 'contributorId' | 'verification'>;
+
+// Public reference records can be indexed before a longer editorial summary is
+// ready. Keep source identity independent from the publication of that summary.
+function isConfirmedKnowledgeReference(record: KnowledgeReferenceIdentity) {
+  return record.verification === 'source_confirmed'
+    && [record.id, record.name, record.slug, record.sourceId, record.contributorId]
+      .every(value => typeof value === 'string' && Boolean(value.trim()))
+    && Boolean(sourceById(record.sourceId))
+    && Boolean(contributorById(record.contributorId));
+}
+
+export function hasKnowledgePlaceDetails(place:KnowledgePlace){
   return Boolean(
     place.population1897
     || place.male1897
@@ -64,15 +76,23 @@ export function isKnowledgePlaceIndexable(place:KnowledgePlace){
   );
 }
 
+export function isKnowledgePlaceIndexable(place: KnowledgePlace) {
+  return isConfirmedKnowledgeReference(place);
+}
+
 export const indexableKnowledgePlaces = knowledgePlaces.filter(isKnowledgePlaceIndexable);
 
-// Reference-only records remain readable while their original summary is reviewed.
-export function isKnowledgeRecordIndexable(record: { editorialStatus: string; summary?: string }) {
+export function isKnowledgeRecordIndexable(record: KnowledgeReferenceIdentity) {
+  return isConfirmedKnowledgeReference(record);
+}
+
+export function hasPublishedKnowledgeSummary<T extends { editorialStatus: string; summary?: string }>(record: T): record is T & { summary: string } {
   return record.editorialStatus === 'published' && Boolean(record.summary?.trim());
 }
 
 export const indexableKnowledgePeople = knowledgePeople.filter(isKnowledgeRecordIndexable);
 export const indexableKnowledgeHeritage = knowledgeHeritage.filter(isKnowledgeRecordIndexable);
+export const publishedKnowledgePeople = knowledgePeople.filter(hasPublishedKnowledgeSummary);
 
 function normalizedPlaceLabel(value:string){
   return value
@@ -112,5 +132,5 @@ export function knowledgePeopleForLocality(name:string,limit=6){
 
 export function publishedKnowledgePeopleForLocality(name:string){
   const normalized=normalizedPlaceLabel(name);
-  return indexableKnowledgePeople.filter((person)=>person.placeTags.some((tag)=>normalizedPlaceLabel(tag)===normalized));
+  return publishedKnowledgePeople.filter((person)=>person.placeTags.some((tag)=>normalizedPlaceLabel(tag)===normalized));
 }

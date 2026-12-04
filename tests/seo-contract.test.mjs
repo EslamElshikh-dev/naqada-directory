@@ -91,11 +91,13 @@ test('sitemap remains focused on canonical content collections and listings', ()
   assert.ok(sitemap.includes('...indexableKnowledgePlaces.map'));
 });
 
-test('thin encyclopedia place records stay available but out of the search index', () => {
+test('reference place completeness is separate from technical indexability', () => {
   assert.ok(knowledge.includes('export function isKnowledgePlaceIndexable'));
   assert.ok(knowledge.includes('export const indexableKnowledgePlaces'));
+  assert.ok(knowledge.includes('export function hasKnowledgePlaceDetails'));
   assert.ok(knowledgePlacePage.includes('robots: { index: false, follow: true }'));
-  assert.ok(knowledgePlacePage.includes('سجل أولي يحتاج استكمالًا'));
+  assert.ok(knowledgePlacePage.includes('سجل مرجعي قابل للاستكمال'));
+  assert.ok(!knowledgePlacePage.includes('لن تدخل نتائج البحث'));
 });
 
 test('directory pagination has server state and crawlable links', () => {

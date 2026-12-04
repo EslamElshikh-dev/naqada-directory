@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { KnowledgeSectionNav } from '@/components/knowledge-section-nav';
 import { RelatedKnowledge } from '@/components/related-knowledge';
-import { getKnowledgeHeritage, isKnowledgeRecordIndexable, knowledgeAttribution, knowledgeHeritage, sourceById } from '@/lib/knowledge';
+import { getKnowledgeHeritage, hasPublishedKnowledgeSummary, isKnowledgeRecordIndexable, knowledgeAttribution, knowledgeHeritage, sourceById } from '@/lib/knowledge';
 import styles from '../../knowledge.module.css';
 import v3Styles from '../../knowledge-v3.module.css';
 
@@ -36,7 +36,7 @@ export default async function HeritageDetail({params}:Props){
       <article className={styles.detailCard}>
         <span className={styles.eyebrow}>{item.category} · مؤكد من المصدر</span>
         <h1>{item.name}</h1>
-        {isKnowledgeRecordIndexable(item) ? <p>{item.summary}</p> : <div className={styles.notice}>هذا المدخل منشور الآن ببياناته المرجعية المنظمة. الوصف التاريخي الموسع سيُنشر بصياغة تحريرية أصلية بعد المراجعة، مع بقاء الإسناد للمؤلف والمصدر.</div>}
+        {hasPublishedKnowledgeSummary(item) ? <p>{item.summary}</p> : <div className={styles.notice}>هذا المدخل منشور الآن ببياناته المرجعية المنظمة. الوصف التاريخي الموسع سيُنشر بصياغة تحريرية أصلية بعد المراجعة، مع بقاء الإسناد للمؤلف والمصدر.</div>}
         <div className={styles.sourceBox}><strong>الإسناد</strong><p>{knowledgeAttribution(item.contributorId)}</p><small>المصدر: {source?.title || 'مصدر موسوعة نقادة'}{source?.year ? ` · ${source.year}` : ''}</small></div>
         <RelatedKnowledge kind="heritage" item={item} />
       </article>

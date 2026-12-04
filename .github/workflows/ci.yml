@@ -124,6 +124,7 @@ jobs:
           node scripts/verify-directory-pagination.mjs
           node scripts/verify-public-discovery.mjs
           node scripts/verify-local-entities.mjs
+          node scripts/verify-knowledge-indexing.mjs
 
       - name: Verify news ISR isolation without hosted writes
         run: node scripts/verify-news-item-cache.mjs

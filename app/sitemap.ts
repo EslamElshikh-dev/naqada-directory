@@ -5,10 +5,10 @@ import { getPublicBusinessCatalog } from '@/lib/curated-content';
 import { getPublicCurated } from '@/lib/auth/moderator';
 import { getPublicEditorialPosts, getPublicRoleModels } from '@/lib/article-content';
 import { readArticleDocument } from '@/lib/article-document';
-import { siteConfig } from '@/lib/site';
+import { absoluteUrl } from '@/lib/site';
 import { getVillageArticle } from '@/lib/village-articles';
 import { activityLandings, getBusinessesForActivity } from '@/lib/activity-landings';
-import { indexableKnowledgePlaces, indexableKnowledgeHeritage, indexableKnowledgePeople, knowledgePlaceForLocality, publishedKnowledgePeopleForLocality, primaryKnowledgeContributor } from '@/lib/knowledge';
+import { hasKnowledgePlaceDetails, indexableKnowledgePlaces, indexableKnowledgeHeritage, indexableKnowledgePeople, knowledgePlaceForLocality, publishedKnowledgePeopleForLocality, primaryKnowledgeContributor } from '@/lib/knowledge';
 import { getPublishedOwnerListings } from '@/lib/owner-listings';
 import { getHomeLastModified } from '@/lib/home-content';
 import { localitiesWithPublicCounts } from '@/lib/public-localities';
@@ -18,6 +18,8 @@ export const dynamic = 'force-dynamic';
 
 const fallbackDate = new Date('2026-09-04T00:00:00.000Z');
 const knowledgeDate = new Date('2026-10-20T00:00:00+03:00');
+// The sparse-place reference notice changed with the indexing policy release.
+const knowledgeReferenceDocumentDate = new Date('2026-12-04T00:00:00+03:00');
 // Actual releases that changed initial document content and visible links.
 // PR #225: server-rendered public directory documents; PR #226: entity discovery.
 const publicDirectoryDocumentDate = new Date('2026-11-28T03:08:54.000Z');
@@ -32,7 +34,7 @@ function latestDate(items: Array<{ checked: string | null }>, ...documentDates: 
   return timestamps.length ? new Date(Math.max(...timestamps)) : fallbackDate;
 }
 
-function sitemapUrl(path = '') { return path ? `${siteConfig.url}${path}/` : `${siteConfig.url}/`; }
+function sitemapUrl(path = '') { return absoluteUrl(path); }
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const [catalog, curatedArticles, curatedNews, ownerListings, roleModels, publicPosts] = await Promise.all([
@@ -91,7 +93,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   return [
     ...baseRoutes.map(({ path, lastModified }) => ({ url: sitemapUrl(path), ...(lastModified ? { lastModified } : {}) })),
-    ...indexableKnowledgePlaces.map((item) => ({ url: sitemapUrl(`/knowledge/places/${encodeURIComponent(item.slug)}`), lastModified: knowledgeDate })),
+    ...indexableKnowledgePlaces.map((item) => ({ url: sitemapUrl(`/knowledge/places/${encodeURIComponent(item.slug)}`), lastModified: hasKnowledgePlaceDetails(item) ? knowledgeDate : knowledgeReferenceDocumentDate })),
     ...indexableKnowledgePeople.map((item) => ({ url: sitemapUrl(`/knowledge/people/${encodeURIComponent(item.slug)}`), lastModified: item.modifiedAt ? new Date(item.modifiedAt) : knowledgeDate })),
     ...indexableKnowledgeHeritage.map((item) => ({ url: sitemapUrl(`/knowledge/heritage/${encodeURIComponent(item.slug)}`), lastModified: knowledgeDate })),
     ...editorialPosts.map((post) => ({ url: sitemapUrl(`/blog/${encodeURIComponent(post.slug)}`), lastModified: new Date(post.modifiedAt) })),
