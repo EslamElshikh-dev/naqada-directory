@@ -1,0 +1,19 @@
+.section { padding-block:28px; }
+.heading { max-width:760px; margin-bottom:22px; }
+.heading h2 { margin:0 0 10px; color:var(--text-strong); font-size:var(--fs-2xl); line-height:1.8; }
+.heading p { margin:0; color:var(--text-muted); font-size:var(--fs-sm); line-height:1.95; }
+.section .grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; margin:0; padding:0; list-style:none; }
+.section .grid li { min-width:0; max-width:none; }
+.link { display:flex; align-items:center; justify-content:space-between; gap:14px; height:100%; min-height:108px; padding:19px; border:1px solid #dce5d7; border-radius:14px; background:#fffefa; transition:border-color .2s,background .2s; }
+.link > span { display:grid; min-width:0; gap:8px; }
+.link strong { color:var(--text-strong); font-size:var(--fs-sm); line-height:1.8; }
+.link small { display:-webkit-box; overflow:hidden; -webkit-box-orient:vertical; -webkit-line-clamp:2; color:var(--text-muted); font-size:var(--fs-xs); line-height:1.8; }
+.link svg { width:17px; height:17px; flex-shrink:0; color:var(--text-link); }
+.link:hover { border-color:#93b295; background:#f1f6ec; }
+.link:focus-visible { outline:3px solid #ba853d; outline-offset:3px; }
+.grid[data-density='compact'] { grid-template-columns:repeat(3,minmax(0,1fr)); gap:0 24px; }
+.grid[data-density='compact'] .link { min-height:92px; padding:16px 0; border:0; border-bottom:1px solid #e0e7d9; border-radius:0; background:transparent; }
+@media(max-width:1000px) { .section .grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@media(max-width:620px) { .section { padding-block:24px; } .heading h2 { font-size:var(--fs-xl); } .section .grid { grid-template-columns:minmax(0,1fr); gap:9px; } .link { min-height:88px; padding:16px; } .grid[data-density='compact'] { grid-template-columns:repeat(2,minmax(0,1fr)); gap:0 18px; } .grid[data-density='compact'] .link { min-height:104px; } .grid[data-density='compact'] .link svg { display:none; } }
+@media(max-width:360px) { .section .grid[data-density='compact'] { grid-template-columns:minmax(0,1fr); } .grid[data-density='compact'] .link { min-height:80px; } }
+@media(prefers-reduced-motion:reduce) { .link { transition:none; } }

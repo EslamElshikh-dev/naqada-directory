@@ -11,7 +11,7 @@ import { ListingCover } from './listing-cover';
 import { publicBusinessHref } from '@/lib/business-links';
 import styles from './listing-card.module.css';
 
-export function ListingCard({ listing, compact = false }: { listing: DirectoryItem; compact?: boolean }) {
+export function ListingCard({ listing, compact = false, horizontal = false }: { listing: DirectoryItem; compact?: boolean; horizontal?: boolean }) {
   const phone = cleanPhone(listing.phone);
   const whatsapp = whatsappUrl(listing.phone);
   const locality = canonicalLocalityName(listing.locality);
@@ -25,7 +25,7 @@ export function ListingCard({ listing, compact = false }: { listing: DirectoryIt
     : `/directory?category=${encodeURIComponent(listing.category)}&locality=${encodeURIComponent(locality)}`;
 
   return (
-    <article data-ui="listing-card" className={`${styles.card}${compact ? ` ${styles.compact}` : ''}`}>
+    <article data-ui="listing-card" className={`${styles.card}${compact ? ` ${styles.compact}` : ''}${horizontal ? ` ${styles.horizontal}` : ''}`}>
       <div className={styles.cover}>
         {listing.imageUrl || listing.id.startsWith('owner-') ? <ListingCover src={listing.imageUrl} name={listing.name} category={listing.category} locality={locality} /> :
           <BusinessMedia businessId={listing.id} fallbackCategory={listing.category} businessName={listing.name} subcategory={listing.subcategory} locality={locality} />}
@@ -49,7 +49,7 @@ export function ListingCard({ listing, compact = false }: { listing: DirectoryIt
           <Link prefetch={false} href="/about" title={verificationLabel(listing.verification)}>مصدر البيانات</Link>
         </div>
       </div>
-      <ListingCardActions
+      <div className={styles.actions}><ListingCardActions
         detailHref={detailHref}
         phone={phone}
         whatsapp={whatsapp}
@@ -60,7 +60,7 @@ export function ListingCard({ listing, compact = false }: { listing: DirectoryIt
         category={listing.category}
         listingSlug={listing.slug}
         listingName={listing.name}
-      />
+      /></div>
     </article>
   );
 }

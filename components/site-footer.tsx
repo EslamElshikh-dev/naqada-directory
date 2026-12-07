@@ -97,12 +97,13 @@ export function Footer() {
 
         <nav aria-label="الحضور الرسمي للدليل">{organizationLinks.map(link => <a key={link.url} href={link.url} target="_blank" rel="me noopener noreferrer">{link.label}</a>)}</nav>
         <PrivacyPreferences />
+        <div className={footerStyles.footerMeta}>
+          <span className={footerStyles.location}><i aria-hidden="true" /> مركز نقادة · محافظة قنا</span>
+          <nav className={footerStyles.legal} aria-label="معلومات وسياسة الدليل"><Link prefetch={false} href="/privacy">الخصوصية</Link><Link prefetch={false} href="/about">عن الدليل</Link></nav>
+        </div>
         <div className={footerStyles.bottom}>
-          <div className={footerStyles.bottomInfo}>
-            <span className={footerStyles.location}><i aria-hidden="true" /> مركز نقادة · محافظة قنا</span>
-            <div className={footerStyles.legal}><span>© {new Date().getFullYear()} دليل نقادة</span><Link prefetch={false} href="/privacy">الخصوصية</Link><Link prefetch={false} href="/about">عن الدليل</Link></div>
-          </div>
-          <EslamDeveloperSignature />
+          <span className={footerStyles.copyright}>© {new Date().getFullYear()} دليل نقادة</span>
+          <span className={footerStyles.developer}><EslamDeveloperSignature /></span>
         </div>
       </div>
     </footer>
