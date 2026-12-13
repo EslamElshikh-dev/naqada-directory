@@ -2,7 +2,8 @@ import { NUMBER_LOCALE } from '@/lib/format-number';
 import Link from 'next/link';
 import { canonicalLocalityName } from '@/lib/locality-name';
 import type { DirectoryItem } from '@/lib/types';
-import { cleanPhone, isSafeExternalUrl, localityContext, slugify, verificationLabel, whatsappUrl } from '@/lib/site';
+import { hasListingMap } from '@/lib/activity-map';
+import { cleanPhone, localityContext, slugify, verificationLabel, whatsappUrl } from '@/lib/site';
 import { BusinessMedia } from './business-media';
 import { CategoryVisual } from './category-visual';
 import { ActionIcon } from './action-icon';
@@ -15,7 +16,7 @@ export function ListingCard({ listing, compact = false }: { listing: DirectoryIt
   const phone = cleanPhone(listing.phone);
   const whatsapp = whatsappUrl(listing.phone);
   const locality = canonicalLocalityName(listing.locality);
-  const hasMapReference = isSafeExternalUrl(listing.mapsUrl);
+  const hasMapReference = hasListingMap(listing.mapsUrl);
   const mapsUrl = hasMapReference ? listing.mapsUrl : null;
   const detailHref = listing.detailHref || publicBusinessHref(listing);
   const categoryHref = `/directory/${slugify(listing.category)}`;

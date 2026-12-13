@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import test from 'node:test';
 import ts from 'typescript';
+import * as jobDedupe from '../supabase/functions/naqada-jobs/job-dedupe.ts';
 
 function load(path, modules, globals = {}) {
   const record = { exports: {} };
@@ -107,7 +108,8 @@ test('job expiry is checked on each read even while the shared source is cached'
   let calls = 0;
   class Clock extends Date { static now() { return now; } }
   const jobs = load('../lib/jobs.ts', {
-    'next/cache': cache.nextCache, '@/lib/public-content-cache': cache.publicCache,
+    'next/cache': cache.nextCache, '@/supabase/functions/naqada-jobs/job-dedupe': jobDedupe,
+    '@/lib/public-content-cache': cache.publicCache,
     '@/lib/auth/supabase-rest': { SUPABASE_URL: 'https://data.example', restHeaders: () => ({}) },
   }, { Date: Clock, fetch: async url => {
     calls++;
@@ -124,7 +126,8 @@ test('job expiry is checked on each read even while the shared source is cached'
 test('cancelled job reads preserve the unavailable state and do not populate the shared cache', async () => {
   const cache = cacheHarness();
   const jobs = load('../lib/jobs.ts', {
-    'next/cache': cache.nextCache, '@/lib/public-content-cache': cache.publicCache,
+    'next/cache': cache.nextCache, '@/supabase/functions/naqada-jobs/job-dedupe': jobDedupe,
+    '@/lib/public-content-cache': cache.publicCache,
     '@/lib/auth/supabase-rest': { SUPABASE_URL: 'https://data.example', restHeaders: () => ({}) },
   }, { fetch: async (_url, init) => { init.signal.throwIfAborted(); return Response.json([]); } });
   const controller = new AbortController(); controller.abort();
@@ -214,4 +217,20 @@ test('invalidation separates a new withdrawal read from an earlier cached public
   assert.equal((await earlier).id, 'withdrawn');
   assert.equal(await owners.getPublishedOwnerListing('withdrawn'), null);
   assert.equal(cache.registrations.length, 2);
+});
+
+test('the public board keeps the newest full copy without merging community submissions', async () => {
+  const cache = cacheHarness();
+  const offer = { kind: 'offer', origin: 'external', source_name: 'وظائف العرب', organization: 'confidential',
+    title: 'مدرس مساعد', locality: 'قنا', governorate: 'قنا', description: 'تفاصيل الإعلان '.repeat(10),
+    expires_at: '2099-01-01', published_at: '2026-12-02T00:30:00Z' };
+  const rows = [{ ...offer, id: 'first', published_at: '2026-12-01T23:00:00Z' },
+    { ...offer, id: 'second' }, { ...offer, id: 'local', origin: 'community' }];
+  const board = load('../lib/jobs.ts', {
+    'next/cache': cache.nextCache, '@/supabase/functions/naqada-jobs/job-dedupe': jobDedupe,
+    '@/lib/public-content-cache': cache.publicCache,
+    '@/lib/auth/supabase-rest': { SUPABASE_URL: 'https://data.example', restHeaders: () => ({}) },
+  }, { fetch: async url => Response.json(url.includes('kind=eq.offer') ? rows : []) });
+  const result = await board.getJobs();
+  assert.deepEqual(Array.from(result.jobs, job => job.id), ['second', 'local']);
 });

@@ -1,4 +1,5 @@
 import { SUPABASE_URL, restHeaders } from '@/lib/auth/supabase-rest';
+import { repeatedPostingKey } from '@/supabase/functions/naqada-jobs/job-dedupe';
 import { cache } from 'react';
 import { unstable_cache } from 'next/cache';
 import { PUBLIC_READ_TIMEOUT_MS, publicContentTag } from '@/lib/public-content-cache';
@@ -60,7 +61,18 @@ export async function getJobs(signal?: AbortSignal): Promise<{ jobs: LocalJob[];
     ]);
     readSignal?.throwIfAborted();
     // Expiry is checked on every call; failed source reads never become a cached empty board.
-    return { state, jobs: jobs.filter((job) => Date.parse(job.expires_at) > Date.now()), available: true };
+    const seen = new Set<string>();
+    const now = Date.now();
+    const visible = jobs.filter(job => {
+      if (!(Date.parse(job.expires_at) > now)) return false;
+      if (job.origin !== 'external' || job.kind !== 'offer') return true;
+      const key = repeatedPostingKey(job, job.published_at);
+      if (!key) return true;
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+    return { state, jobs: visible, available: true };
   } catch {
     return { jobs: [], state: null, available: false };
   }

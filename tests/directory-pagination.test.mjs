@@ -134,3 +134,23 @@ test('query suffix encodes values and forwards only supported query keys', () =>
   assert.equal(parsed.searchParams.has('unsupported'), false);
   assert.equal(parsed.hash, '');
 });
+
+test('contact results are scoped, paginated and canonicalized before hydration', () => {
+  const items = [
+    { ...local[0], id: 'mobile', phone: '٠١٠١٢٣٤٥٦٧٨', mapsUrl: 'https://maps.app.goo.gl/example' },
+    { ...local[1], id: 'landline', phone: '0961234567', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=shop' },
+    { ...local[2], id: 'none', phone: null, mapsUrl: null },
+    { ...local[0], id: 'away', phone: '01012345678', locality: 'طوخ' },
+  ];
+  const select = contact => {
+    const state = resolveDirectoryState({ contact, page: '2' }, items, scope);
+    assert.equal(state.page, 1);
+    assert.equal(directoryPageMetadata({}, '/villages/بشلاو/', state).robots.index, false);
+    assert.equal(directoryQuerySuffix({ contact }), '?contact=' + contact);
+    return Array.from(directoryResults(items, state, []), item => item.id).sort();
+  };
+  assert.deepEqual(select('call'), ['landline', 'mobile']);
+  assert.deepEqual(select('whatsapp'), ['mobile']);
+  assert.deepEqual(select('map'), ['mobile']);
+  assert.equal(stateFor({ contact: 'unrecognized' }).hasFilters, false);
+});

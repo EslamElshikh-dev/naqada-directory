@@ -308,7 +308,7 @@ export default async function LocalityPage({ params, searchParams }: Props) {
           </div>
         )}
         {scoped.length ? (
-          <DirectoryExplorer key={`${state.q}|${state.category}|${state.sort}|${state.page}`} basePath={basePath} businesses={scopedDirectory} categories={categories} localities={localities} initialQuery={state.q} initialCategory={state.category} initialLocality={state.locality} initialSort={state.sort} initialPage={state.page} lockedLocality />
+          <DirectoryExplorer key={`${state.q}|${state.category}|${state.sort}|${state.contact}|${state.page}`} basePath={basePath} businesses={scopedDirectory} categories={categories} localities={localities} initialQuery={state.q} initialCategory={state.category} initialLocality={state.locality} initialSort={state.sort} initialContact={state.contact} initialPage={state.page} lockedLocality />
         ) : (
           <div className="empty-state">
             <strong>لم تُنشر أنشطة مؤكدة لهذا الموضع بعد</strong>

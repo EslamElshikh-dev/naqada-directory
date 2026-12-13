@@ -1,3 +1,4 @@
+import { isVacancyHeadline } from './vacancy.ts';
 import { findJobPlace } from './places.ts';
 
 function clean(value: string, limit: number) {
@@ -27,7 +28,7 @@ export function readFeed(xml: string, feedName: string, now = Date.now()) {
     const age = now - publishedAt.getTime();
     if (title.length < 3 || !Number.isFinite(age) || age < -4 * 3_600_000 || age > 14 * 86_400_000) return [];
     const combined = `${title} ${snippet}`.toLowerCase().replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/[\u064b-\u065f\u0670]/g, '');
-    if (!/(وظيف|توظيف|مطلوب|تعيين|فرص عمل|فرصه عمل|شاغر|انضم|\b(?:hiring|vacanc(?:y|ies)|recruiting|job opening)\b)/.test(combined)) return [];
+    if (!isVacancyHeadline(title)) return [];
     if (/(دوره تدريبيه|منحه دراسيه|وظائف بكل المحافظات|نتائج التقديم|نتيجه مسابقه)/.test(combined)) return [];
     const place = findJobPlace(title, snippet);
     if (!place) return [];

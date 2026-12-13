@@ -5,12 +5,14 @@ import { NUMBER_LOCALE } from '@/lib/format-number';
 import Link from 'next/link';
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import type { Category, DirectoryItem, LocalityPage } from '@/lib/types';
-import { DIRECTORY_PAGE_SIZE, filterDirectoryMatches, type DirectorySort } from '@/lib/directory-state';
+import { DIRECTORY_PAGE_SIZE, contactOptions, matchesContact, filterDirectoryMatches, type DirectoryContact, type DirectorySort } from '@/lib/directory-state';
 import { normalizeSearchFields, prepareSearchQuery, scoreNormalizedSearchFields } from '@/lib/search-ranking';
 import { trackEvent } from '@/lib/analytics-client';
 import { trackCompletedSearch } from '@/lib/search-tracking';
 import { jobSearchIntent } from '@/lib/job-search';
 import { isFamilySearchQuery, searchFamilyPages, type FamilySearchPage } from '@/lib/family-search';
+import { ContactIcon } from './contact-icon';
+import reach from './directory-contact.module.css';
 import { ListingCard } from './listing-card';
 import styles from './directory-explorer.module.css';
 
@@ -32,6 +34,7 @@ export function DirectoryExplorer({
   initialCategory = '',
   initialLocality = '',
   initialSort = 'recommended',
+  initialContact = 'all',
   initialPage = 1,
   lockedCategory = false,
   lockedLocality = false,
@@ -45,6 +48,7 @@ export function DirectoryExplorer({
   initialCategory?: string;
   initialLocality?: string;
   initialSort?: SortMode;
+  initialContact?: DirectoryContact;
   initialPage?: number;
   lockedCategory?: boolean;
   lockedLocality?: boolean;
@@ -55,6 +59,7 @@ export function DirectoryExplorer({
   const [query, setQuery] = useState(initialQuery);
   const [category, setCategory] = useState(initialCategory);
   const [locality, setLocality] = useState(initialLocality);
+  const [contact, setContact] = useState<DirectoryContact>(initialContact);
   const [sort, setSort] = useState<SortMode>(initialSort);
   const [page, setPage] = useState(initialPage);
   const [hydratedFromUrl, setHydratedFromUrl] = useState(false);
@@ -72,6 +77,7 @@ export function DirectoryExplorer({
       setCategory(initialCategory);
       setLocality(initialLocality);
       setSort(initialSort);
+      setContact(initialContact);
       setPage(initialPage);
       setHydratedFromUrl(true);
     });
@@ -79,7 +85,7 @@ export function DirectoryExplorer({
     return () => {
       cancelled = true;
     };
-  }, [initialCategory, initialLocality, initialPage, initialQuery, initialSort, lockedCategory, lockedLocality]);
+  }, [initialCategory, initialContact, initialLocality, initialPage, initialQuery, initialSort, lockedCategory, lockedLocality]);
 
   const indexedBusinesses = useMemo(() => businesses.map((item) => ({
     item,
@@ -105,9 +111,13 @@ export function DirectoryExplorer({
       .filter(({ rank }) => rank >= 0);
   }, [deferredQuery, indexedBusinesses, localities]);
 
-  const filtered = useMemo(() => filterDirectoryMatches(rankedQueryMatches, {
-    q: deferredQuery, category, locality, sort,
+  const scoped = useMemo(() => filterDirectoryMatches(rankedQueryMatches, {
+    q: deferredQuery, category, locality, sort, contact: 'all',
   }), [category, deferredQuery, locality, rankedQueryMatches, sort]);
+  const counts = useMemo(() => contactOptions.map(({ value, label }) => ({
+    value, label, count: scoped.filter(item => matchesContact(item, value)).length,
+  })), [scoped]);
+  const filtered = useMemo(() => contact === 'all' ? scoped : scoped.filter(item => matchesContact(item, contact)), [scoped, contact]);
 
   const facets = useMemo(() => {
     if (!deferredQuery.trim()) return { categories: [] as FacetItem[], localities: [] as FacetItem[] };
@@ -116,6 +126,7 @@ export function DirectoryExplorer({
     const localityCounts = new Map<string, number>();
 
     for (const { item } of rankedQueryMatches) {
+      if (!matchesContact(item, contact)) continue;
       if (item.category) categoryCounts.set(item.category, (categoryCounts.get(item.category) || 0) + 1);
       const place = item.locality || 'مركز نقادة';
       localityCounts.set(place, (localityCounts.get(place) || 0) + 1);
@@ -129,7 +140,7 @@ export function DirectoryExplorer({
       categories: toTopFacets(categoryCounts),
       localities: toTopFacets(localityCounts),
     };
-  }, [deferredQuery, rankedQueryMatches]);
+  }, [contact, deferredQuery, rankedQueryMatches]);
 
   const categoryLabels = useMemo(() => new Map(categories.map((item) => [item.name, item.shortLabel])), [categories]);
   const resultCount = filtered.length + familyResults.length + (jobResult ? 1 : 0);
@@ -138,7 +149,8 @@ export function DirectoryExplorer({
   const visible = filtered.slice((currentPage - 1) * pageSize, currentPage * pageSize);
   const trimmedQuery = query.trim();
   const hasActiveFilters = Boolean(trimmedQuery || category || locality);
-  const filterConflict = Boolean(deferredQuery.trim()) && filtered.length === 0 && rankedQueryMatches.length > 0 && Boolean(category || locality);
+  const contactConflict = contact !== 'all' && scoped.length > 0 && !filtered.length;
+  const filterConflict = !contactConflict && Boolean(deferredQuery.trim()) && filtered.length === 0 && rankedQueryMatches.length > 0 && Boolean(category || locality);
 
   useEffect(() => {
     if (!hydratedFromUrl) return;
@@ -147,10 +159,11 @@ export function DirectoryExplorer({
     if (category && !lockedCategory) params.set('category', category);
     if (locality && !lockedLocality) params.set('locality', locality);
     if (sort !== 'recommended') params.set('sort', sort);
+    if (contact !== 'all') params.set('contact', contact);
     if (currentPage > 1) params.set('page', String(currentPage));
     const suffix = params.toString();
     window.history.replaceState(null, '', `${routePath}${suffix ? `?${suffix}` : ''}`);
-  }, [category, currentPage, hydratedFromUrl, locality, lockedCategory, lockedLocality, query, routePath, sort]);
+  }, [category, contact, currentPage, hydratedFromUrl, locality, lockedCategory, lockedLocality, query, routePath, sort]);
 
   useEffect(() => {
     if (!hydratedFromUrl || initialSearchTracked.current || deferredQuery !== query) return;
@@ -160,13 +173,14 @@ export function DirectoryExplorer({
     }
   }, [category, deferredQuery, hydratedFromUrl, locality, query, resultCount]);
 
-  function recordSearch(nextCategory = category, nextLocality = locality) {
+  function recordSearch(nextCategory = category, nextLocality = locality, nextContact = contact) {
     if (query.trim().length < 2) return;
     // A submit can precede the deferred render. Count the submitted text and filters.
     const intent = prepareSearchQuery(query, localities.map((item) => item.name));
     const count = jobSearchIntent(query) ? 1 : isFamilySearchQuery(query) ? 0 : indexedBusinesses.filter(({ item, normalized }) =>
       (!nextCategory || item.category === nextCategory)
       && (!nextLocality || (item.locality || 'مركز نقادة') === nextLocality)
+      && matchesContact(item, nextContact)
       && scoreNormalizedSearchFields(normalized, intent.normalizedQuery, intent.tokens, intent) >= 0).length;
     const families = !nextCategory && !nextLocality ? searchFamilyPages(query, familyPages).length : 0;
     trackCompletedSearch({ query, results: count + families, category: nextCategory, locality: nextLocality });
@@ -177,16 +191,31 @@ export function DirectoryExplorer({
     if (!lockedCategory) setCategory('');
     if (!lockedLocality) setLocality('');
     setSort('recommended');
+    setContact('all');
     setPage(1);
   }
 
   function clearResultFilters() {
+    setContact('all');
     if (!lockedCategory) setCategory('');
     if (!lockedLocality) setLocality('');
     setPage(1);
   }
 
-  const missingHref = `/contribute?type=missing${query ? `&q=${encodeURIComponent(query)}` : ''}`;
+  const contributionScope = new URLSearchParams();
+  if (category) contributionScope.set('category', category);
+  if (locality) contributionScope.set('locality', locality);
+  const addHref = contributionScope.size ? `/contribute/?${contributionScope}` : '/contribute/';
+  const missingParams = new URLSearchParams(contributionScope);
+  missingParams.set('type', 'missing');
+  if (trimmedQuery) missingParams.set('q', trimmedQuery);
+  const missingHref = `/contribute/?${missingParams}`;
+
+  function chooseContact(value: DirectoryContact) {
+    setContact(value);
+    setPage(1);
+    recordSearch(category, locality, value);
+  }
 
   function paginationHref(targetPage: number) {
     const params = new URLSearchParams();
@@ -194,6 +223,7 @@ export function DirectoryExplorer({
     if (category && !lockedCategory) params.set('category', category);
     if (locality && !lockedLocality) params.set('locality', locality);
     if (sort !== 'recommended') params.set('sort', sort);
+    if (contact !== 'all') params.set('contact', contact);
     if (targetPage > 1) params.set('page', String(targetPage));
     const suffix = params.toString();
     return `${routePath}${suffix ? `?${suffix}` : ''}`;
@@ -256,9 +286,27 @@ export function DirectoryExplorer({
         </section>
       ) : null}
 
+      {!jobResult && !familyResults.length && (
+        <section className={reach.panel} aria-label="تصفية حسب وسيلة الوصول">
+          <div className={reach.heading}>
+            <strong>عايز توصل إزاي؟</strong>
+            <Link href={addHref} prefetch={false}>+ أضف نشاطك</Link>
+          </div>
+          <div className={reach.choices} role="group" aria-label="طرق التواصل والموقع">
+            {counts.map(({ value, label, count }) => (
+              <button type="button" key={value} aria-pressed={contact === value} onClick={() => chooseContact(value)}>
+                {value !== 'all' && <ContactIcon kind={value} compact />}
+                <span>{label}</span><b>{count.toLocaleString(NUMBER_LOCALE)}</b>
+              </button>
+            ))}
+          </div>
+          {contact === 'whatsapp' && <small>الروابط لأرقام موبايل. تفعيل واتساب على الرقم يرجع لصاحب النشاط.</small>}
+        </section>
+      )}
+
       <div className="results-bar" aria-live="polite">
         <div><strong>{resultCount.toLocaleString(NUMBER_LOCALE)}</strong><span> نتيجة مطابقة</span></div>
-        {(query || (!lockedCategory && category) || (!lockedLocality && locality)) && <button type="button" onClick={reset}>مسح الفلاتر</button>}
+        {(query || contact !== 'all' || sort !== 'recommended' || (!lockedCategory && category) || (!lockedLocality && locality)) && <button type="button" onClick={reset}>مسح الفلاتر</button>}
       </div>
 
       {jobResult ? <section className={styles.context} aria-label="مسار البحث عن وظائف">
@@ -271,7 +319,15 @@ export function DirectoryExplorer({
         <div className="detail-actions">{familyResults.map((item) => <Link prefetch={false} key={item.href} href={item.href} className="button button--ghost" onClick={() => recordSearch()}>{item.title} ←</Link>)}</div>
       </section> : null}
 
-      {visible.length ? <div className="listing-grid" onClickCapture={(event) => { if ((event.target as Element).closest('a')) recordSearch(); }}>{visible.map((item) => <ListingCard key={item.id} listing={item} />)}</div> : (familyResults.length || jobResult) ? null : <div className="empty-state"><strong>{filterConflict ? 'العبارة موجودة لكن الفلاتر ضيّقت النتائج أكثر من اللازم' : 'لا توجد نتيجة مطابقة'}</strong><p>{filterConflict ? 'وسّع المكان أو القسم مع الاحتفاظ بعبارة البحث، وستظهر النتائج المطابقة المتاحة.' : 'جرّب اسمًا أقصر أو اختر منطقة وتصنيفًا مختلفين. وإذا كانت الخدمة أو النشاط غير موجودين، أخبرنا بما تبحث عنه.'}</p>{filterConflict ? <div className={styles.recovery}>{category && !lockedCategory ? <button type="button" onClick={() => { setCategory(''); setPage(1); }}>إزالة فلتر القسم</button> : null}{locality && !lockedLocality ? <button type="button" onClick={() => { setLocality(''); setPage(1); }}>إزالة فلتر المكان</button> : null}{category && locality && (!lockedCategory || !lockedLocality) ? <button type="button" onClick={clearResultFilters}>عرض كل نتائج العبارة</button> : null}</div> : null}<div className="detail-actions"><button className="button button--primary" onClick={reset} type="button">إعادة الضبط</button><Link prefetch={false} className="button button--ghost" href={missingHref} onClick={() => { recordSearch(); trackEvent('Missing Result Contribution Intent', { hasQuery: Boolean(query), locality: locality || 'all', category: category || 'all' }); }}>اقترح نتيجة مفقودة</Link></div></div>}
+      {visible.length ? <div className="listing-grid" onClickCapture={(event) => { if ((event.target as Element).closest('a')) recordSearch(); }}>{visible.map((item) => <ListingCard key={item.id} listing={item} />)}</div> : (familyResults.length || jobResult) ? null : contactConflict ? (
+        <div className="empty-state">
+          <strong>مفيش نتيجة بالطريقة دي</strong>
+          <p>تقدر تشوف الأماكن المطابقة بنفس البحث وتختار وسيلة تواصل تانية.</p>
+          <button type="button" className="button button--primary" onClick={() => chooseContact('all')}>
+            عرض كل النتائج ({scoped.length.toLocaleString(NUMBER_LOCALE)})
+          </button>
+        </div>
+      ) : <div className="empty-state"><strong>{filterConflict ? 'العبارة موجودة لكن الفلاتر ضيّقت النتائج أكثر من اللازم' : 'لا توجد نتيجة مطابقة'}</strong><p>{filterConflict ? 'وسّع المكان أو القسم مع الاحتفاظ بعبارة البحث، وستظهر النتائج المطابقة المتاحة.' : 'جرّب اسمًا أقصر أو اختر منطقة وتصنيفًا مختلفين. وإذا كانت الخدمة أو النشاط غير موجودين، أخبرنا بما تبحث عنه.'}</p>{filterConflict ? <div className={styles.recovery}>{category && !lockedCategory ? <button type="button" onClick={() => { setCategory(''); setPage(1); }}>إزالة فلتر القسم</button> : null}{locality && !lockedLocality ? <button type="button" onClick={() => { setLocality(''); setPage(1); }}>إزالة فلتر المكان</button> : null}{category && locality && (!lockedCategory || !lockedLocality) ? <button type="button" onClick={clearResultFilters}>عرض كل نتائج العبارة</button> : null}</div> : null}<div className="detail-actions"><button className="button button--primary" onClick={reset} type="button">إعادة الضبط</button><Link prefetch={false} className="button button--ghost" href={missingHref} onClick={() => { recordSearch(); trackEvent('Missing Result Contribution Intent', { hasQuery: Boolean(query), locality: locality || 'all', category: category || 'all' }); }}>اقترح نتيجة مفقودة</Link></div></div>}
 
       {totalPages > 1 && <nav className="pagination" aria-label="صفحات النتائج">
         {currentPage > 1

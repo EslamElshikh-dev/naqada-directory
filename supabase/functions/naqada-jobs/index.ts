@@ -102,12 +102,12 @@ Deno.serve(async (req: Request) => {
     const successfulFeeds = scans.filter((scan) => scan.ok).length;
     if (!successfulFeeds) return response(503, { ok: false, error: 'sources_unavailable' }, origin);
     const { data: recent, error: readError } = await db.from('naqada_jobs')
-      .select('source_url,title,organization,locality,source_published_at')
+      .select('source_url,title,organization,locality,source_published_at,governorate,source_name,description')
       .eq('origin', 'external').gte('source_published_at', new Date(Date.now() - 31 * 86_400_000).toISOString()).limit(1000);
     if (readError) return response(503, { ok: false, error: 'deduplication_unavailable' }, origin);
     // Include closed/moderated adverts too: a new aggregator URL must not
     // resurrect a job the owner or moderators have already removed.
-    const existing = (recent || []).map((job: { source_url: string | null; title: string; organization: string | null; locality: string; source_published_at: string | null }) => ({
+    const existing = (recent || []).map((job: { source_url: string | null; title: string; organization: string | null; locality: string; source_published_at: string | null; governorate: string; source_name: string | null; description: string }) => ({
       ...job, source_url: job.source_url || '', organization: job.organization || '', source_published_at: job.source_published_at || '',
     }));
     const matched = scans.flatMap((scan) => scan.jobs);

@@ -27,7 +27,9 @@ const liveStory = { ...snapshot, title: 'عنوان أحدث', editorialBody: '�
 function harness({ archived = snapshot, live = [liveStory], curated = [], sourceFailure = false } = {}) {
   const calls = { archive: 0, sources: 0, curated: 0 };
   const site = { siteConfig: { url: 'https://directory.invalid' }, normalizeArabic: value => value };
-  const quality = load('../lib/news-feed-quality.ts', { './site': site });
+  // Keep the simulated feed inside the 30-day latest-news window on every run.
+  class FeedClock extends Date { static now() { return Date.parse('2026-11-14T00:00:00Z'); } }
+  const quality = load('../lib/news-feed-quality.ts', { './site': site }, { Date: FeedClock });
   const publicCache = load('../lib/public-content-cache.ts', { 'next/cache': {} });
   const itemCache = load('../lib/news-item-cache.ts', {
     react: { cache: fn => fn }, 'next/cache': { unstable_cache: fn => fn },
