@@ -15,6 +15,7 @@ import { ShareActions } from '@/components/share-actions';
 import { getBusinessMedia } from '@/lib/business-media';
 import { canonicalLocalityName, getCanonicalBusinessSlugAlias, relatedBusinesses } from '@/lib/data';
 import { getEffectiveBusiness } from '@/lib/curated-content';
+import { hasListingMap } from '@/lib/activity-map';
 import { absoluteUrl, buildPageMetadata, businessSummary, cleanPhone, formatDate, isSafeExternalUrl, jsonLdStringify, localityContext, schemaTypeForBusiness, siteConfig, slugify, truncateMetaDescription, verificationLabel, whatsappUrl } from '@/lib/site';
 import styles from './listing-detail.module.css';
 
@@ -63,7 +64,7 @@ export default async function ListingPage({ params }: Props) {
   const parentLocality = listing.parentLocality || (listing.locality?.includes('/') ? listing.locality.split('/').slice(1).join('/').trim() : null);
   const phone = cleanPhone(listing.phone);
   const whatsapp = whatsappUrl(listing.phone);
-  const safeMapsUrl = isSafeExternalUrl(listing.mapsUrl) ? listing.mapsUrl : null;
+  const safeMapsUrl = hasListingMap(listing.mapsUrl) ? listing.mapsUrl : null;
   const safeRecordSourceUrl = isSafeExternalUrl(listing.sourceUrl || null) ? listing.sourceUrl : null;
   const recordReferences = listing.sourceReferences?.filter((source) => isSafeExternalUrl(source.url)) || [];
   const safeMediaSourceUrl = media && isSafeExternalUrl(media.sourceUrl) ? media.sourceUrl : null;
@@ -166,7 +167,9 @@ export default async function ListingPage({ params }: Props) {
         <article className={styles.card}>
           <div className={styles.cardHeading}><span className={styles.eyebrow}>تفاصيل المكان</span><h2>المعلومات المتاحة</h2></div>
           <div className="detail-actions"><Link prefetch={false} className="button button--ghost" href={'/claim/' + encodeURIComponent(listing.slug) + '/'}>ده نشاطك؟</Link>
-            {!phone && <Link prefetch={false} className="button button--ghost" href={correctionUrl + '&details=' + encodeURIComponent('رقم الهاتف المقترح: ')}>تعرف رقمه؟</Link>}</div>
+            {!phone && <Link prefetch={false} className="button button--ghost" href={correctionUrl + '&details=' + encodeURIComponent('رقم الهاتف المقترح: ')}>تعرف رقمه؟</Link>}
+            {!safeMapsUrl && <Link prefetch={false} className="button button--ghost" href={correctionUrl + '&details=' + encodeURIComponent('رابط المكان على خرائط Google: ')}>اقترح موقعه على الخريطة</Link>}
+          </div>
           <div className={styles.grid}>
             <div><span>التصنيف</span><strong>{listing.category}</strong></div>
             <div><span>نوع الخدمة</span><strong>{listing.subcategory || 'خدمة محلية'}</strong></div>

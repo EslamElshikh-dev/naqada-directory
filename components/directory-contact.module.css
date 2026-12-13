@@ -1,0 +1,82 @@
+.panel {
+  --accent: #24666a;
+  --ink: var(--text-strong);
+  --line: #e4d4c7;
+  scroll-margin-block: 9rem calc(7rem + env(safe-area-inset-bottom));
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  margin-block: 12px 20px;
+  padding: 12px 16px 16px;
+  background: linear-gradient(120deg, #fff, #fcf3e9);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  color: var(--ink);
+}
+.heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+  font-size: var(--fs-base);
+}
+.heading a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  font-size: var(--fs-sm);
+  color: var(--text-link);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 5px;
+}
+.choices {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+.choices button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 50px;
+  min-width: 0;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  color: var(--ink);
+  background: white;
+  padding: 6px 9px;
+  font: inherit;
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+}
+.choices b {
+  font-size: var(--fs-xs);
+  background: #84968b20;
+  padding: 2px 8px;
+  border-radius: 10px;
+  font-variant-numeric: tabular-nums;
+}
+.choices button:hover { border-color: var(--accent); }
+.choices button[aria-pressed="true"] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--text-on-dark);
+}
+.choices button[aria-pressed="true"] b { background: #ffffff29; }
+.panel :is(a,button):focus-visible { outline: 3px solid #b57925; outline-offset: 3px; }
+.panel small { color: var(--ink); font-size: var(--fs-sm); line-height: 1.7; }
+@media (max-width: 720px) {
+  .panel { padding: 8px 10px 12px; gap: 6px; }
+  .choices { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+  .choices button { font-size: var(--fs-sm); padding: 5px 8px; min-height: 46px; gap: 5px; }
+  .choices b { padding: 2px 5px; }
+  .panel :is(a, button) { scroll-margin-block: 8rem calc(7rem + env(safe-area-inset-bottom)); }
+}
+@media (max-width: 359px) {
+  .choices [data-contact-icon] { display: none; }
+}

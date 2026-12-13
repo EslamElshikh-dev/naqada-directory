@@ -4,6 +4,6 @@ export function contentSecurityPolicy(nonce?: string, upgradeInsecureRequests = 
 export function dynamicDocument(pathname: string, params: URLSearchParams) {
   const path = pathname.replace(/\/+$/, '') || '/';
   if (/^\/(?:admin|moderator|claim)(?:\/|$)/.test(path) || ['/account','/contributor','/search','/directory-query','/news-query','/jobs-query'].includes(path)) return true;
-  const keys: Record<string,string[]> = { '/directory':['q','category','locality','sort','page'], '/news':['section'], '/jobs':['q','view'] };
+  const keys: Record<string,string[]> = { '/directory':['q','category','locality','sort','contact','page'], '/news':['section'], '/jobs':['q','view'] };
   return Boolean(keys[path]?.some(key => params.has(key)));
 }

@@ -2,7 +2,7 @@ import '@/app/route-styles/directory.css';
 import { NUMBER_LOCALE } from '@/lib/format-number';
 import type { Metadata } from 'next';
 import { buildPageMetadata, siteConfig } from '@/lib/site';
-import { resolveDirectoryState, type DirectorySearchParams } from '@/lib/directory-state';
+import { matchesContact, resolveDirectoryState, type DirectorySearchParams } from '@/lib/directory-state';
 import { DirectoryExplorer } from '@/components/directory-explorer';
 import { UtilityPageHeader } from '@/components/utility-page-header';
 import { categories, familySearchPages, localities } from '@/lib/data';
@@ -40,15 +40,15 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
 
 export default async function DirectoryPage({ searchParams }: Props) {
   const [params, catalog] = await Promise.all([searchParams, getPublicBusinessCatalog()]);
-  const { businesses, directoryBusinesses } = catalog;
+  const { directoryBusinesses } = catalog;
   const state = resolveDirectoryState(params, directoryBusinesses, { categories, localities });
-  const mapped = businesses.filter((item) => item.mapsUrl).length;
-  const phoned = businesses.filter((item) => item.phone).length;
+  const mapped = directoryBusinesses.filter(item => matchesContact(item, 'map')).length;
+  const phoned = directoryBusinesses.filter(item => matchesContact(item, 'call')).length;
   return (
     <main id="main-content" className="page-main">
       <UtilityPageHeader current="الدليل" eyebrow="دليل الخدمات والأنشطة"
         title={<>كل خدمات نقادة في <em>بحث واحد</em></>}
-        description="اكتب اسم النشاط أو الخدمة، وحدّد القرية أو القسم للوصول إلى النتائج."
+        description="اختار الخدمة والقرية، واعرض الأماكن اللي لها رقم اتصال أو رابط خريطة."
         metrics={[
           { value: directoryBusinesses.length.toLocaleString(NUMBER_LOCALE), label: 'نشاط منشور' },
           { value: categories.length.toLocaleString(NUMBER_LOCALE), label: 'قسم' },
@@ -57,7 +57,7 @@ export default async function DirectoryPage({ searchParams }: Props) {
         ]} />
       <section className="shell page-section">
           <DirectoryExplorer
-            key={`${state.q}|${state.category}|${state.locality}|${state.sort}|${state.page}`}
+            key={`${state.q}|${state.category}|${state.locality}|${state.sort}|${state.contact}|${state.page}`}
             basePath="/directory/"
             businesses={directoryBusinesses}
             familyPages={familySearchPages}
@@ -67,6 +67,7 @@ export default async function DirectoryPage({ searchParams }: Props) {
             initialCategory={state.category}
             initialLocality={state.locality}
             initialSort={state.sort}
+            initialContact={state.contact}
             initialPage={state.page}
           />
       </section>

@@ -107,7 +107,7 @@ export default async function CategoryPage({ params, searchParams }: Props) {
           resultsHref="#category-results"
         />
         <div id="category-results">
-          <DirectoryExplorer key={`${state.q}|${state.locality}|${state.sort}|${state.page}`} basePath={basePath} businesses={scopedDirectory} categories={categories} localities={localities} initialQuery={state.q} initialCategory={state.category} initialLocality={state.locality} initialSort={state.sort} initialPage={state.page} lockedCategory />
+          <DirectoryExplorer key={`${state.q}|${state.locality}|${state.sort}|${state.contact}|${state.page}`} basePath={basePath} businesses={scopedDirectory} categories={categories} localities={localities} initialQuery={state.q} initialCategory={state.category} initialLocality={state.locality} initialSort={state.sort} initialContact={state.contact} initialPage={state.page} lockedCategory />
         </div>
       </section>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdStringify(structuredData) }} />

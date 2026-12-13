@@ -4,19 +4,36 @@ import { hasBusinessMedia } from './business-media';
 import { isFamilySearchQuery } from './family-search';
 import { jobSearchIntent } from './job-search';
 import { normalizeSearchFields, prepareSearchQuery, scoreNormalizedSearchFields } from './search-ranking';
-import { absoluteUrl, canonicalPath } from './site';
+import { hasListingMap } from './activity-map';
+import { absoluteUrl, canonicalPath, cleanPhone, whatsappUrl } from './site';
 
 export const DIRECTORY_PAGE_SIZE = 12;
 export type DirectorySort = 'recommended' | 'rating' | 'name';
-export type DirectorySearchParams = { q?: string | string[]; category?: string | string[]; locality?: string | string[]; sort?: string | string[]; page?: string | string[] };
-export type DirectoryState = { q: string; category: string; locality: string; sort: DirectorySort; page: number; totalPages: number; hasFilters: boolean };
-type Selection = Pick<DirectoryState, 'q' | 'category' | 'locality' | 'sort'>;
+export const contactOptions = [
+  { value: 'all', label: 'الكل' },
+  { value: 'call', label: 'اتصال' },
+  { value: 'whatsapp', label: 'واتساب' },
+  { value: 'map', label: 'خريطة' },
+] as const;
+export type DirectoryContact = typeof contactOptions[number]['value'];
+
+export function matchesContact(item: Pick<DirectoryItem, 'phone' | 'mapsUrl'>, contact: DirectoryContact) {
+  if (contact === 'call') return Boolean(cleanPhone(item.phone));
+  if (contact === 'whatsapp') return Boolean(whatsappUrl(item.phone));
+  if (contact === 'map') return hasListingMap(item.mapsUrl);
+  return true;
+}
+
+export type DirectorySearchParams = { contact?: string | string[]; q?: string | string[]; category?: string | string[]; locality?: string | string[]; sort?: string | string[]; page?: string | string[] };
+export type DirectoryState = { contact: DirectoryContact; q: string; category: string; locality: string; sort: DirectorySort; page: number; totalPages: number; hasFilters: boolean };
+type Selection = Pick<DirectoryState, 'contact' | 'q' | 'category' | 'locality' | 'sort'>;
 
 function firstValue(value?: string | string[]) { return Array.isArray(value) ? value[0] || '' : value || ''; }
 
 export function filterDirectoryMatches<T extends DirectoryItem>(matches: Array<{ item: T; rank: number }>, state: Selection): T[] {
   const filtered = matches.filter(({ item }) => (!state.category || item.category === state.category)
-    && (!state.locality || (item.locality || 'مركز نقادة') === state.locality));
+    && (!state.locality || (item.locality || 'مركز نقادة') === state.locality)
+    && matchesContact(item, state.contact));
   filtered.sort((a, b) => {
     if (state.sort === 'name') return a.item.name.localeCompare(b.item.name, 'ar');
     if (state.sort === 'rating') return (b.item.rating || 0) - (a.item.rating || 0) || (b.item.reviews || 0) - (a.item.reviews || 0);
@@ -44,6 +61,7 @@ export function resolveDirectoryState(params: DirectorySearchParams, items: Dire
   const requestedLocality = firstValue(params.locality);
   const requestedSort = firstValue(params.sort);
   const selection: Selection = {
+    contact: contactOptions.find(option => option.value === firstValue(params.contact))?.value ?? 'all',
     q: firstValue(params.q).trim().slice(0, 100),
     category: scope.lockedCategory || (scope.categories.some(item => item.name === requestedCategory) ? requestedCategory : ''),
     locality: scope.lockedLocality || (scope.localities.some(item => item.name === requestedLocality) ? requestedLocality : ''),
@@ -53,7 +71,7 @@ export function resolveDirectoryState(params: DirectorySearchParams, items: Dire
   const rawPage = firstValue(params.page);
   const requestedPage = /^[1-9]\d*$/.test(rawPage) ? Number(rawPage) : 1;
   const page = Number.isSafeInteger(requestedPage) ? Math.min(requestedPage, totalPages) : 1;
-  const hasFilters = Boolean(selection.q || (!scope.lockedCategory && selection.category) || (!scope.lockedLocality && selection.locality) || selection.sort !== 'recommended');
+  const hasFilters = Boolean(selection.q || (!scope.lockedCategory && selection.category) || (!scope.lockedLocality && selection.locality) || selection.contact !== 'all' || selection.sort !== 'recommended');
   return { ...selection, page, totalPages, hasFilters };
 }
 
@@ -77,7 +95,7 @@ export function directoryPageMetadata(metadata: Metadata, basePath: string, stat
 
 export function directoryQuerySuffix(params: DirectorySearchParams) {
   const query = new URLSearchParams();
-  for (const key of ['q', 'category', 'locality', 'sort', 'page'] as const) {
+  for (const key of ['q', 'category', 'locality', 'sort', 'contact', 'page'] as const) {
     const value = firstValue(params[key]);
     if (value) query.set(key, value.slice(0, 100));
   }

@@ -188,7 +188,7 @@ export function cleanPhone(phone: string | null) {
   if (/^0020\d{8,10}$/.test(value)) return '+' + value.slice(2);
   if (/^20(?:1[0125]\d{8}|[2-9]\d{7,8})$/.test(value)) return '+' + value;
   if (/^01[0125]\d{8}$/.test(value) || /^0[2-9]\d{7,8}$/.test(value)) return '+20' + value.slice(1);
-  return value || null;
+  return /^\+?\d{3,15}$/.test(value) ? value : null;
 }
 
 export function localityContext(value?: string | null, separator = ' ضمن ') {

@@ -42,6 +42,8 @@ test('activity WhatsApp buttons accept local and international Egyptian mobile n
 test('map links accept Google Maps only and text-address search is identified honestly', () => {
   for (const url of ['https://maps.app.goo.gl/example', 'https://www.google.com/maps/place/Naqada', 'https://maps.google.com/?q=Naqada']) assert.equal(maps.isActivityMapUrl(url), true);
   for (const url of ['javascript:alert(1)', 'https://maps.app.goo.gl.evil.test/', 'https://evil.test/', 'https://user:pass@google.com/maps', 'https://google.com:8443/maps']) assert.equal(maps.isActivityMapUrl(url), false);
+  for (const url of ['https://maps.google.com/?q=Naqada', 'https://www.google.com/maps', 'https://maps.app.goo.gl/', 'https://www.google.com/maps/search/?api=1&query=999,999']) assert.equal(maps.hasListingMap(url), false);
+  for (const url of ['https://maps.google.com/?q=25.91,32.72', 'https://www.google.com/maps/?cid=321', 'https://maps.app.goo.gl/abc']) assert.equal(maps.hasListingMap(url), true);
   const result = maps.activityMapLink({ name: 'الماس فون', address: 'شارع السنترال', locality: 'طوخ' });
   assert.equal(result.hasPin, false);
   assert.equal(result.label, 'بحث بالعنوان');
