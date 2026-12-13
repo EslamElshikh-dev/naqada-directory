@@ -36,6 +36,8 @@ const actual = loader();
 const site = actual('./lib/site');
 const activity = actual('./lib/activity-landings');
 const date = actual('./lib/home-content');
+// The sample catalog predates the December listings, even after a real data release.
+const fixtureHome = loader({ './data': { meta: { updatedAt: '2026-10-02' } } })('./lib/home-content');
 const places = [
   { name: 'موضع قديم', slug: 'old-place', businessCount: 20 },
   { name: 'موضع جديد', slug: 'new-place', businessCount: 0 },
@@ -60,7 +62,7 @@ function harness(businesses, { people = [], stories = [], ownerListings = [], kn
     '@/lib/knowledge': knowledgeCatalog ?? { indexableKnowledgePlaces: [], indexableKnowledgeHeritage: [], indexableKnowledgePeople: people, primaryKnowledgeContributor: { slug: 'source' }, knowledgePlaceForLocality: () => undefined, publishedKnowledgePeopleForLocality: name => people.filter(person => person.placeTags.includes(name)) },
     '@/lib/local-entity-links': { roleModelsForLocality: (items, name) => items.filter(person => person.locality === name) },
     '@/lib/owner-listings': { getPublishedOwnerListings: async () => ownerListings },
-    '@/lib/home-content': date,
+    '@/lib/home-content': fixtureHome,
     '@/lib/site': site,
     '@/components/directory-explorer': {}, '@/components/brand-mark': {}, '@/components/share-actions': {},
     '@/components/service-locality-discovery': {}, '@/components/utility-page-header': {},
@@ -89,6 +91,11 @@ test('sitemap follows published additions and withdrawals instead of historical 
   assert.equal(byPath.get('/activities/new/').lastModified.toISOString(), '2026-12-01T00:00:00.000Z');
   assert.equal(byPath.get('/villages/guide-place/').lastModified.toISOString(), '2026-12-02T00:00:00.000Z', 'A newly published listing updates the existing guide date');
   assert.equal(byPath.get('/').lastModified.toISOString(), '2026-12-02T00:00:00.000Z', 'Homepage public counts and recent listings are dated too');
+});
+
+test('the homepage also picks up a newer real catalog date without recent additions', () => {
+  const effective = date.getHomeLastModified([], [], historical);
+  assert.ok(effective.getTime() >= Date.parse(actual('./lib/data').meta.updatedAt));
 });
 
 test('village metadata and sitemap agree on newly populated and withdrawn localities', async () => {

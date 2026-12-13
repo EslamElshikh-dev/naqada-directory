@@ -53,7 +53,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function ListingPage({ params }: Props) {
   const { slug } = await params;
   const canonicalAlias = getCanonicalBusinessSlugAlias(slug);
-  if (canonicalAlias) permanentRedirect(`/listing/${encodeURIComponent(canonicalAlias)}`);
+  if (canonicalAlias) permanentRedirect(`/listing/${encodeURIComponent(canonicalAlias)}/`);
   const listing = await getEffectiveBusiness(slug);
   if (!listing) notFound();
   if (listing.id.startsWith('owner:')) permanentRedirect(`/activity/${listing.id.slice(6)}/`);

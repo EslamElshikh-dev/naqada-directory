@@ -14,6 +14,7 @@ import businesses11 from '@/data/businesses-11.json';
 import businesses12 from '@/data/businesses-12.json';
 import businesses13 from '@/data/businesses-13.json';
 import businesses14 from '@/data/businesses-14.json';
+import businesses15 from '@/data/businesses-15.json';
 import catalog from '@/data/catalog.json';
 import rawFamilies from '@/data/families.json';
 import rawLandmarks from '@/data/landmarks.json';
@@ -39,7 +40,26 @@ const rawBusinesses = [
   ...businesses12,
   ...businesses13,
   ...businesses14,
+  ...businesses15,
 ] as Business[];
+
+// Preserve source records for review. Only the destination enters the public
+// search, category counts, village pages and sitemap.
+const canonicalBusinessSlugAliases: Record<string, string> = {
+  'ورشه-الاخوه-الثلاثه-طريق-اسمنت-بشلاو': 'ورشة-الاخوة-الثلاثة-الاوسط-قمولا-نقادة',
+  'ستديو-البرنس-طريق-بشلاو-دراو': 'ستديو-البرنس-الاوسط-قمولا-نقادة',
+  'حضانه-المهندس-عبدالصبور-سمري-طريق-بشلاو-دراو': 'حضانة-المهندس-عبدالصبور-سمري-الاوسط-قمولا',
+  'عيادة-دكتور-محمود-داوود-الاوسط-قمولا': 'عياده-دكتور-محمود-داوود-طريق-اسمنت-بشلاو',
+  'famasia-خالد-فتح-الباب-محمد-علي-بشلاو': 'famasia-مطور-تطبيقات-اندرويد-بشلاو',
+};
+
+function reviewedMap(name: string, placeId: string) {
+  return {
+    placeId,
+    mapsUrl: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(name)}&query_place_id=${placeId}`,
+    checked: '2026-12-13',
+  };
+}
 
 /**
  * Small, reviewable corrections for published records where the source data is
@@ -48,6 +68,35 @@ const rawBusinesses = [
  * the correction visible in code review.
  */
 const businessOverrides: Record<string, Partial<Business>> = {
+  'directory:awsat-qamoula-three-brothers-workshop': {
+    ...reviewedMap('ورشة الإخوة الثلاثة', 'ChIJk9HJ5w1HSRQR7NkmsypA494'),
+    notes: 'يتطابق اسم الورشة ورقمها ونقطة الوصول على طريق أسمنت – بشلاو مع سجل الخرائط.',
+  },
+  'directory:awsat-qamoula-alprince-studio': {
+    ...reviewedMap('ستديو البرنس', 'ChIJw6fJIKxHSRQRzEsE0oqQqxw'),
+    notes: 'يتطابق اسم الاستديو ورقم الاتصال ونقطة الوصول على طريق بشلاو – دراو مع سجل الخرائط.',
+  },
+  'directory:awsat-qamoula-almohandes-nursery': {
+    ...reviewedMap('حضانة المهندس / عبدالصبور سمري', 'ChIJiV4ZQsxHSRQRT3X9iBGEgZ4'),
+    notes: 'يتطابق اسم الحضانة ورقم الاتصال ونقطة الوصول على طريق بشلاو – دراو مع سجل الخرائط.',
+  },
+  'directory:awsat-qamoula-health-unit': {
+    ...reviewedMap('الوحدة الصحية بالأوسط قمولا', 'ChIJDxOkAklHSRQR1EO-HfH26lk'),
+    notes: 'تظهر الوحدة في سجل الخرائط باسم الوحدة الصحية بالأوسط قمولا – بشلاو. تأكد من مواعيد الخدمة قبل الزيارة.',
+  },
+  'directory:bahri-qamoula-health-unit': {
+    ...reviewedMap('الوحدة الصحية بالبحري قمولا', 'ChIJF6RBA6dHSRQRdyC5gEEsnQo'),
+    phone: '+20962826346',
+    notes: 'رقم الهاتف الأرضي منشور في سجل الوحدة الصحية بالبحري قمولا على الخريطة. اتصل للتأكد من مواعيد الخدمة قبل الزيارة.',
+  },
+  'directory:bashlaw-mohamed-elshakly-wood': {
+    ...reviewedMap('محمد الشكلي لتجارة الأخشاب', 'ChIJKfh0a-hHSRQRGpOq6MLjWIw'),
+    notes: 'يتطابق اسم المحل ورمز الموقع عند مدخل بشلاو مع سجل الخرائط.',
+  },
+  'directory:bashlaw-meshmesh-carpentry': {
+    ...reviewedMap('ورشة مشمش للنجارة', 'ChIJk2D6ST9HSRQRLxGSpSlJ2CM'),
+    notes: 'يتطابق اسم الورشة ورمز الموقع في شارع مدرسة عمر بن الخطاب مع سجل الخرائط.',
+  },
   'google:ChIJ5ZH736NHSRQRQ9Dbks_bZXc': {
     locality: 'ساحل بشلاو (الهواورة) / الأوسط قمولا',
     parentLocality: 'الأوسط قمولا',
@@ -90,11 +139,13 @@ const businessOverrides: Record<string, Partial<Business>> = {
   },
 };
 
-export const businesses = rawBusinesses.map((item) => {
-  const enrichment = bashlawListingEnrichment[item.id];
-  const override = businessOverrides[item.id];
-  return enrichment || override ? { ...item, ...enrichment, ...override } : item;
-});
+export const businesses = rawBusinesses
+  .filter(item => !Object.hasOwn(canonicalBusinessSlugAliases, item.slug))
+  .map((item) => {
+    const enrichment = bashlawListingEnrichment[item.id];
+    const override = businessOverrides[item.id];
+    return enrichment || override ? { ...item, ...enrichment, ...override } : item;
+  });
 
 export function parentLocalityName(locality?: string | null, explicitParent?: string | null) {
   if (explicitParent?.trim()) return explicitParent.trim();
@@ -378,14 +429,9 @@ export function getBusinessBySlug(slug: string) {
   return businesses.find((item) => item.slug.toLowerCase() === normalized);
 }
 
-const canonicalBusinessSlugAliases: Record<string, string> = {
-  'ورشه-الاخوه-الثلاثه-طريق-اسمنت-بشلاو': 'ورشة-الاخوة-الثلاثة-الاوسط-قمولا-نقادة',
-  'ستديو-البرنس-طريق-بشلاو-دراو': 'ستديو-البرنس-الاوسط-قمولا-نقادة',
-  'حضانه-المهندس-عبدالصبور-سمري-طريق-بشلاو-دراو': 'حضانة-المهندس-عبدالصبور-سمري-الاوسط-قمولا',
-};
-
 export function getCanonicalBusinessSlugAlias(slug: string) {
-  return canonicalBusinessSlugAliases[normalizeRouteSlug(slug)] || null;
+  const key = normalizeRouteSlug(slug);
+  return Object.hasOwn(canonicalBusinessSlugAliases, key) ? canonicalBusinessSlugAliases[key] : null;
 }
 
 export function getLocalityBySlug(slug: string) {

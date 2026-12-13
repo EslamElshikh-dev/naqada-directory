@@ -131,3 +131,13 @@ test('web source links use https', () => {
   assert.ok(webUrls.length > 0);
   assert.ok(webUrls.every((url) => url.startsWith('https://')));
 });
+
+test('source category and locality totals track every imported business shard', () => {
+  for (const field of ['category', 'locality']) {
+    const groups = catalog[field + 'Counts'];
+    assert.equal(groups.reduce((sum, item) => sum + item.count, 0), businesses.length);
+    for (const group of groups) {
+      assert.equal(group.count, businesses.filter(item => item[field] === group.name).length, group.name);
+    }
+  }
+});
