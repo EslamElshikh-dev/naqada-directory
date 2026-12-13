@@ -1,6 +1,6 @@
 .panel {
   --accent: #24666a;
-  --ink: #46291d;
+  --ink: var(--text-strong);
   --line: #e4d4c7;
   scroll-margin-block: 9rem calc(7rem + env(safe-area-inset-bottom));
   display: grid;
@@ -19,15 +19,15 @@
   justify-content: space-between;
   gap: 6px;
   flex-wrap: wrap;
-  font-size: .94rem;
+  font-size: var(--fs-base);
 }
 .heading a {
   display: inline-flex;
   align-items: center;
   min-height: 40px;
-  font-size: .85rem;
-  color: var(--accent);
-  font-weight: 800;
+  font-size: var(--fs-sm);
+  color: var(--text-link);
+  font-weight: 700;
   text-decoration: underline;
   text-underline-offset: 5px;
 }
@@ -49,13 +49,13 @@
   background: white;
   padding: 6px 9px;
   font: inherit;
-  font-size: .88rem;
-  font-weight: 800;
+  font-size: var(--fs-sm);
+  font-weight: 700;
   text-decoration: none;
   cursor: pointer;
 }
 .choices b {
-  font-size: .83rem;
+  font-size: var(--fs-xs);
   background: #84968b20;
   padding: 2px 8px;
   border-radius: 10px;
@@ -65,15 +65,15 @@
 .choices button[aria-pressed="true"] {
   background: var(--accent);
   border-color: var(--accent);
-  color: white;
+  color: var(--text-on-dark);
 }
 .choices button[aria-pressed="true"] b { background: #ffffff29; }
 .panel :is(a,button):focus-visible { outline: 3px solid #b57925; outline-offset: 3px; }
-.panel small { color: var(--ink); font-size: .8rem; line-height: 1.7; }
+.panel small { color: var(--ink); font-size: var(--fs-sm); line-height: 1.7; }
 @media (max-width: 720px) {
   .panel { padding: 8px 10px 12px; gap: 6px; }
   .choices { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
-  .choices button { font-size: .8rem; padding: 5px 8px; min-height: 46px; gap: 5px; }
+  .choices button { font-size: var(--fs-sm); padding: 5px 8px; min-height: 46px; gap: 5px; }
   .choices b { padding: 2px 5px; }
   .panel :is(a, button) { scroll-margin-block: 8rem calc(7rem + env(safe-area-inset-bottom)); }
 }
