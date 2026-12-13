@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import test from 'node:test';
 import ts from 'typescript';
+import * as vacancy from '../supabase/functions/naqada-jobs/vacancy.ts';
 import * as jobDedupe from '../supabase/functions/naqada-jobs/job-dedupe.ts';
 
 function load(path, modules, globals = {}) {
@@ -109,6 +110,7 @@ test('job expiry is checked on each read even while the shared source is cached'
   class Clock extends Date { static now() { return now; } }
   const jobs = load('../lib/jobs.ts', {
     'next/cache': cache.nextCache, '@/supabase/functions/naqada-jobs/job-dedupe': jobDedupe,
+    '@/supabase/functions/naqada-jobs/vacancy': vacancy,
     '@/lib/public-content-cache': cache.publicCache,
     '@/lib/auth/supabase-rest': { SUPABASE_URL: 'https://data.example', restHeaders: () => ({}) },
   }, { Date: Clock, fetch: async url => {
@@ -127,6 +129,7 @@ test('cancelled job reads preserve the unavailable state and do not populate the
   const cache = cacheHarness();
   const jobs = load('../lib/jobs.ts', {
     'next/cache': cache.nextCache, '@/supabase/functions/naqada-jobs/job-dedupe': jobDedupe,
+    '@/supabase/functions/naqada-jobs/vacancy': vacancy,
     '@/lib/public-content-cache': cache.publicCache,
     '@/lib/auth/supabase-rest': { SUPABASE_URL: 'https://data.example', restHeaders: () => ({}) },
   }, { fetch: async (_url, init) => { init.signal.throwIfAborted(); return Response.json([]); } });
@@ -225,12 +228,15 @@ test('the public board keeps the newest full copy without merging community subm
     title: 'مدرس مساعد', locality: 'قنا', governorate: 'قنا', description: 'تفاصيل الإعلان '.repeat(10),
     expires_at: '2099-01-01', published_at: '2026-12-02T00:30:00Z' };
   const rows = [{ ...offer, id: 'first', published_at: '2026-12-01T23:00:00Z' },
-    { ...offer, id: 'second' }, { ...offer, id: 'local', origin: 'community' }];
+    { ...offer, id: 'second' }, { ...offer, id: 'local', origin: 'community' },
+    { ...offer, id: 'news', field: 'وظائف محلية', source_name: 'خبر', title: 'فتاة تستعيد وظائف وجمال أسنانها بعد عملية ناجحة في مستشفى القنفذة' },
+    { ...offer, id: 'post', field: 'وظائف محلية', source_name: 'وظائف الأقصر · تيليجرام', title: 'المهام الوظيفية' }];
   const board = load('../lib/jobs.ts', {
     'next/cache': cache.nextCache, '@/supabase/functions/naqada-jobs/job-dedupe': jobDedupe,
+    '@/supabase/functions/naqada-jobs/vacancy': vacancy,
     '@/lib/public-content-cache': cache.publicCache,
     '@/lib/auth/supabase-rest': { SUPABASE_URL: 'https://data.example', restHeaders: () => ({}) },
   }, { fetch: async url => Response.json(url.includes('kind=eq.offer') ? rows : []) });
   const result = await board.getJobs();
-  assert.deepEqual(Array.from(result.jobs, job => job.id), ['second', 'local']);
+  assert.deepEqual(Array.from(result.jobs, job => job.id), ['second', 'local', 'post']);
 });

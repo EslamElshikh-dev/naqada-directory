@@ -8,7 +8,9 @@ test('generic RSS descriptions cannot turn news into job adverts', () => {
     <link>https://example.org/post</link><pubDate>Sat, 12 Dec 2026 08:00:00 GMT</pubDate></item></rss>`,
     'أخبار', Date.parse('2026-12-13'));
   for (const title of ['الأوراق المطلوبة للتقديم على عداد بقنا', 'ضبط مطلوبين لتنفيذ أحكام في نقادة',
-    'ملتقى التوظيف في قنا', 'خطة لتوفير فرص عمل في الأقصر']) assert.equal(read(title).length, 0);
+    'ملتقى التوظيف في قنا', 'ملتقى التوظيف يتيح فرص عمل جديدة في الأقصر',
+    'فتاة تستعيد وظائف وجمال أسنانها بعد عملية ناجحة في إسنا', 'خطة لتوفير فرص عمل في الأقصر']) assert.equal(read(title).length, 0);
+  assert.equal(read('العمل تعلن عن وظائف جديدة بمستشفيات في الأقصر').length, 1);
   assert.equal(read('وزارة العمل تعلن فرص عمل جديدة في مجال طب وجراحة العيون بالأقصر').length, 1);
 });
 

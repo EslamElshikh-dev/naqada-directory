@@ -4,6 +4,7 @@ import vm from 'node:vm';
 import test from 'node:test';
 import { timingSafeEqual } from 'node:crypto';
 import ts from 'typescript';
+import * as vacancy from '../supabase/functions/naqada-jobs/vacancy.ts';
 import * as jobDedupe from '../supabase/functions/naqada-jobs/job-dedupe.ts';
 
 function load(path, modules, globals = {}) {
@@ -58,6 +59,7 @@ function readers(h, read) {
   const modules = {
     react: { cache: fn => fn }, 'next/cache': h.nextCache,
     '@/supabase/functions/naqada-jobs/job-dedupe': jobDedupe,
+    '@/supabase/functions/naqada-jobs/vacancy': vacancy,
     '@/lib/public-content-cache': h.publicCache,
     '@/lib/auth/supabase-rest': { SUPABASE_URL: 'https://database.invalid', restHeaders: () => ({}), SupabaseAuthError: Error },
     '@/lib/owner-listing-photo': {}, '@/lib/owner-listing-copy': { publicOwnerCopy: row => row },

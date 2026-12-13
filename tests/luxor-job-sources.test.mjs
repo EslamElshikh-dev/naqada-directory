@@ -13,6 +13,11 @@ const link = 'https://forasna.com/job/p/%D9%81%D9%86%D9%8A-%D9%86%D9%82%D8%A7%D8
 test('Luxor villages and centres are matched with governorate context, not confused with Qena', () => {
   assert.ok(LUXOR_PLACES.includes('العديسات قبلي'));
   assert.equal(canonicalLuxorLocality('الاقصر'), 'مدينة الأقصر');
+  assert.equal(findJobPlace('فتاة تستعيد وظائف وجمال أسنانها بعد عملية ناجحة في مستشفى القنفذة'), null);
+  assert.equal(findJobPlace('فرص عمل لأطباء أسنان في القاهرة'), null);
+  assert.equal(findJobPlace('مطلوب محاسب لشركة إسناد بالقاهرة'), null);
+  assert.equal(findJobPlace('مطلوب طبيب أسنان بإسنا')?.locality, 'مدينة إسنا');
+  assert.equal(findJobPlace('مطلوب طبيب أسنان بالأقصر')?.locality, 'محافظة الأقصر');
   assert.deepEqual(findJobPlace('مطلوب عامل في إسنا'), { locality: 'مدينة إسنا', governorate: 'الأقصر' });
   assert.equal(findLuxorPlace('مطلوب موظف في قرية الدير بالأقصر'), 'الدير');
   assert.equal(findLuxorPlace('مطلوب محاسب بالأقصر'), 'محافظة الأقصر');
