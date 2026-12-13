@@ -93,6 +93,22 @@ const centreNames = new Set<string>(['نقادة', 'مركز نقادة', 'مد�
 const rankedPlaces = [...LOCAL_PLACES].sort((a, b) => Number(centreNames.has(a)) - Number(centreNames.has(b)) || b.length - a.length);
 const normalized = (value: string) => value.toLowerCase().replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/[\u064b-\u065f\u0670]/g, '');
 
+// Match Arabic place names as words. In particular, إسنا must not match
+// أسنان, إسناد or أسنانها. Allow attached prepositions as in بإسنا.
+const words = (value: string) => normalized(value).replace(/https?:\/\/\S+/g, ' ')
+  .replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+const placeForms = new Map<string, string[]>();
+function mentionsPlace(text: string, place: string) {
+  let forms = placeForms.get(place);
+  if (!forms) {
+    const name = words(place);
+    forms = ['', 'ب', 'و', 'ف', 'وب', 'ل'].map(prefix => ` ${prefix}${name} `);
+    placeForms.set(place, forms);
+  }
+  const padded = ` ${text} `;
+  return forms.some(form => padded.includes(form));
+}
+
 const localAliases: [RegExp, string][] = [
   [/\b(?:naqada|naqadah|nagada|negada)\b/i, 'نقادة'],
   [/(?:الاوسط|الوسط)\s+(?:قامولا|قمولا)/, 'الأوسط قمولا'],
@@ -102,11 +118,11 @@ const localAliases: [RegExp, string][] = [
 ];
 
 export function findLocalPlace(headline: string, details = '') {
-  const head = normalized(headline);
-  const body = normalized(details);
-  return rankedPlaces.find((place) => head.includes(normalized(place)))
+  const head = words(headline);
+  const body = words(details);
+  return rankedPlaces.find((place) => mentionsPlace(head, place))
     || localAliases.find(([pattern]) => pattern.test(head))?.[1]
-    || rankedPlaces.find((place) => body.includes(normalized(place)))
+    || rankedPlaces.find((place) => mentionsPlace(body, place))
     || localAliases.find(([pattern]) => pattern.test(body))?.[1];
 }
 
@@ -141,34 +157,39 @@ export function canonicalLuxorLocality(place: string) {
 }
 
 export function findLuxorPlace(headline: string, details = '') {
-  const head = normalized(headline).replace(/https?:\/\/\S+/g, ' ');
-  const body = normalized(details).replace(/https?:\/\/\S+/g, ' ');
+  const head = words(headline);
+  const body = words(details);
   const context = `${head} ${body}`;
   // Common village names can occur elsewhere, so only match them when the
   // post itself names Luxor or one of its distinctive centres.
-  const hasContext = /(الاقصر|\bluxor\b|اسنا|ارمنت|القرنه|الزينيه|الطود|البياضيه|مدينه طيبه|الكرنك|العديسات|المدامود|البعيرات|اصفون|كيمان المطاعنه)/i.test(context);
+  const hasContext = /\bluxor\b/i.test(context) || [
+    'الأقصر', 'إسنا', 'أرمنت', 'القرنة', 'الزينية', 'الطود', 'البياضية', 'مدينة طيبة', 'الكرنك',
+    'العديسات', 'المدامود', 'البعيرات', 'أصفون', 'كيمان المطاعنة',
+  ].some(place => mentionsPlace(context, place));
   if (!hasContext) return null;
-  const place = rankedLuxor.find((item) => head.includes(normalized(item)))
-    || rankedLuxor.find((item) => body.includes(normalized(item)));
+  const place = rankedLuxor.find((item) => mentionsPlace(head, item))
+    || rankedLuxor.find((item) => mentionsPlace(body, item));
   if (place) return luxorCentres.includes(place) ? `مدينة ${place}` : place;
   return 'محافظة الأقصر';
 }
 
 export function findJobPlace(headline: string, details = ''): { locality: string; governorate: 'قنا' | 'الأقصر' } | null {
-  const head = normalized(headline);
-  const body = normalized(details);
+  const head = words(headline);
+  const body = words(details);
   // A centre named in the heading is stronger evidence than a generic region
   // mentioned in the snippet. Mixed-region roundups without a specific place
   // are skipped, since their work location cannot be established.
   const luxor = findLuxorPlace(headline, details);
   const qena = findLocalPlace(headline, details);
-  const mentionsQena = /(?:قنا|نقاده|\b(?:qena|qina|naqada|naqadah|nagada|negada)\b)/.test(`${head} ${body}`);
+  const context = `${head} ${body}`;
+  const mentionsQena = mentionsPlace(context, 'قنا') || mentionsPlace(context, 'نقادة')
+    || /\b(?:qena|qina|naqada|naqadah|nagada|negada)\b/.test(context);
   // Toukh and Daraw also name places in other governorates. Do not treat a
   // Qalyubia/Aswan vacancy as a village job just because a footer mentions Qena.
   if (qena && /(طوخ|دراو|المنشيه)/.test(normalized(qena))
     && /(القليوبيه|اسوان|\b(?:qalyubia|aswan)\b)/.test(`${head} ${body}`)
     && !/(نقاده|\b(?:naqada|naqadah|nagada)\b)/.test(`${head} ${body}`)) return null;
-  if (luxor && (!mentionsQena || (!qena && /(اسنا|ارمنت|القرنه|الزينيه|الطود|البياضيه)/.test(head)))) return { locality: luxor, governorate: 'الأقصر' };
+  if (luxor && (!mentionsQena || (!qena && luxorCentres.some(place => place !== 'طيبة' && mentionsPlace(head, place))))) return { locality: luxor, governorate: 'الأقصر' };
   if (qena && (qena === 'نقادة' || mentionsQena || /(بشلاو|قمولا|دنفيق)/.test(normalized(qena)))) {
     return { locality: qena === 'نقادة' ? 'مدينة نقادة' : qena, governorate: 'قنا' };
   }

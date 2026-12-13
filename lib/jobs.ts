@@ -1,4 +1,5 @@
 import { SUPABASE_URL, restHeaders } from '@/lib/auth/supabase-rest';
+import { isVacancyHeadline } from '@/supabase/functions/naqada-jobs/vacancy';
 import { repeatedPostingKey } from '@/supabase/functions/naqada-jobs/job-dedupe';
 import { cache } from 'react';
 import { unstable_cache } from 'next/cache';
@@ -66,6 +67,10 @@ export async function getJobs(signal?: AbortSignal): Promise<{ jobs: LocalJob[];
     const visible = jobs.filter(job => {
       if (!(Date.parse(job.expires_at) > now)) return false;
       if (job.origin !== 'external' || job.kind !== 'offer') return true;
+      // Telegram and Facebook posts may carry the job details in the body.
+      const generalRss = job.field === 'وظائف محلية' && !/تيليجرام|فيسبوك/u.test(job.source_name || '')
+        && !/^https:\/\/t\.me\//i.test(job.source_url || '');
+      if (generalRss && !isVacancyHeadline(job.title)) return false;
       const key = repeatedPostingKey(job, job.published_at);
       if (!key) return true;
       if (seen.has(key)) return false;
