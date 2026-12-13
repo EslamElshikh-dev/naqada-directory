@@ -118,7 +118,7 @@ test('retired duplicate listing URLs permanently redirect to their canonical rec
     assert.ok(dataSource.includes(slug));
   }
   assert.ok(dataSource.includes('export function getCanonicalBusinessSlugAlias'));
-  assert.ok(listingPage.includes('permanentRedirect(`/listing/${encodeURIComponent(canonicalAlias)}`)'));
+  assert.ok(listingPage.includes('permanentRedirect(`/listing/${encodeURIComponent(canonicalAlias)}/`)'));
 });
 
 test('search landing pages connect activity intent to published business names', () => {

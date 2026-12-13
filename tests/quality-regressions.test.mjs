@@ -312,3 +312,63 @@ test('archive duplicates are removed after merging with live news, before applyi
   const result = news.selectLatestNews([live, archivedCopy, second], now, 2);
   assert.deepEqual(Array.from(result, (item) => item.id), ['one', 'two']);
 });
+
+test('reviewed duplicates resolve to one listing without dropping their old URL', () => {
+  const aliases = [
+    ['عيادة-دكتور-محمود-داوود-الاوسط-قمولا', 'عياده-دكتور-محمود-داوود-طريق-اسمنت-بشلاو'],
+    ['famasia-خالد-فتح-الباب-محمد-علي-بشلاو', 'famasia-مطور-تطبيقات-اندرويد-بشلاو'],
+  ];
+  for (const [from, to] of aliases) {
+    assert.equal(data.getCanonicalBusinessSlugAlias(encodeURIComponent(from)), to);
+    assert.equal(data.getCanonicalBusinessSlugAlias(to), null);
+    assert.equal(data.getBusinessBySlug(from), undefined);
+    assert.ok(data.getBusinessBySlug(to));
+    assert.equal(data.directoryBusinesses.filter(item => item.slug === from || item.slug === to).length, 1);
+  }
+  assert.equal(data.getCanonicalBusinessSlugAlias('constructor'), null);
+  assert.equal(data.meta.businessCount, data.directoryBusinesses.length);
+  assert.equal(data.categories.reduce((n, category) => n + category.count, 0), data.directoryBusinesses.length);
+});
+
+test('new local services have a unique place, a dialable number and no speculative hours or ratings', () => {
+  const { cleanPhone } = loadModule('./lib/site');
+  const added = loadModule('./data/businesses-15.json');
+  assert.equal(added.length, 21);
+  for (const row of added) {
+    const listing = data.getBusinessBySlug(row.slug);
+    assert.equal(listing.id, 'google:' + row.placeId);
+    assert.equal(data.businesses.filter(item => item.placeId === row.placeId).length, 1);
+    assert.equal(new URL(listing.mapsUrl).searchParams.get('query_place_id'), row.placeId);
+    assert.match(cleanPhone(listing.phone), /^\+201[0125]\d{8}$/);
+    assert.ok(data.localities.some(place => place.name === data.canonicalLocalityName(listing.locality)));
+    assert.equal(listing.hours, null);
+    assert.equal(listing.rating, null);
+    assert.equal(listing.reviews, null);
+  }
+});
+
+test('reviewed map links preserve locality and separate the two Qamoula health units', () => {
+  const { whatsappUrl } = loadModule('./lib/site');
+  const verified = [
+    'directory:awsat-qamoula-three-brothers-workshop',
+    'directory:awsat-qamoula-alprince-studio',
+    'directory:awsat-qamoula-almohandes-nursery',
+    'directory:awsat-qamoula-health-unit',
+    'directory:bahri-qamoula-health-unit',
+    'directory:bashlaw-mohamed-elshakly-wood',
+    'directory:bashlaw-meshmesh-carpentry',
+  ];
+  for (const id of verified) {
+    const item = data.businesses.find(row => row.id === id);
+    assert.ok(item?.placeId);
+    assert.equal(new URL(item.mapsUrl).searchParams.get('query_place_id'), item.placeId);
+    assert.equal(data.businesses.filter(row => row.placeId === item.placeId).length, 1);
+  }
+  const bahri = data.businesses.find(item => item.id === 'directory:bahri-qamoula-health-unit');
+  const awsat = data.businesses.find(item => item.id === 'directory:awsat-qamoula-health-unit');
+  assert.equal(bahri.locality, 'البحري قمولا');
+  assert.equal(awsat.locality, 'الأوسط قمولا');
+  assert.match(bahri.phone, /^\+2096\d{7}$/);
+  assert.equal(whatsappUrl(bahri.phone), null);
+  assert.equal(awsat.phone, null);
+});
