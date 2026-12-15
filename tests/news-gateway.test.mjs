@@ -29,7 +29,7 @@ function harness({ status = 200, content = brief, finishReason = 'stop', token =
     react: { cache: fn => fn },
     'next/cache': { unstable_cache: fn => fn },
     './news-article': article,
-    './site': {}, './news-editorial': {}, './auth/moderator': {},
+    './site': {}, './news-editorial': {}, './news-local-announcements': { localNewsAnnouncements: [] }, './auth/moderator': {},
     './auth/supabase-rest': {}, './public-content-cache': { publicContentTag: scope => `naqada-public-content:${scope}` }, './news-feed-quality': {},
   }, {
     process: { env: { AI_GATEWAY_API_KEY: token, VERCEL_OIDC_TOKEN: oidc } },

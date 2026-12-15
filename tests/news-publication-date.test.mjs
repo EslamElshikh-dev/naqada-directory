@@ -24,11 +24,11 @@ const snapshot = {
 const liveStory = { ...snapshot, title: 'عنوان أحدث', editorialBody: 'نص أحدث',
   url: 'https://elbalad.news/amp/1234567', publishedAt: '2026-11-13T02:10:00.000Z' };
 
-function harness({ archived = snapshot, live = [liveStory], curated = [], sourceFailure = false } = {}) {
+function harness({ archived = snapshot, live = [liveStory], curated = [], sourceFailure = false, now = '2026-11-14T00:00:00Z' } = {}) {
   const calls = { archive: 0, sources: 0, curated: 0 };
   const site = { siteConfig: { url: 'https://directory.invalid' }, normalizeArabic: value => value };
   // Keep the simulated feed inside the 30-day latest-news window on every run.
-  class FeedClock extends Date { static now() { return Date.parse('2026-11-14T00:00:00Z'); } }
+  class FeedClock extends Date { static now() { return Date.parse(now); } }
   const quality = load('../lib/news-feed-quality.ts', { './site': site }, { Date: FeedClock });
   const publicCache = load('../lib/public-content-cache.ts', { 'next/cache': {} });
   const itemCache = load('../lib/news-item-cache.ts', {
@@ -47,6 +47,7 @@ function harness({ archived = snapshot, live = [liveStory], curated = [], source
       return { items: live, checkedAt: '2026-11-14T00:00:00Z', successfulFeeds: 1, totalFeeds: 8 };
     } : fn },
     './site': site, './news-article': {}, './news-editorial': { localNewsBriefs: {} },
+    './news-local-announcements': load('../lib/news-local-announcements.ts', {}),
     './auth/moderator': { getPublicCurated: async () => { calls.curated++; return curated; } },
     './auth/supabase-rest': { SUPABASE_URL: 'https://database.invalid', restHeaders: () => ({}) },
     './public-content-cache': { PUBLIC_CONTENT_TTL: 3600, publicContentTag: scope => scope },
@@ -112,4 +113,18 @@ test('published moderation overrides survive date restoration and invalid IDs pe
   assert.equal(detail.publishedAt, liveStory.publishedAt);
   assert.equal(detail.title, 'عنوان المراجعة');
   assert.equal(detail.editorialBody, 'النص المراجع');
+});
+
+
+test('the DevFest article is original, public before the event and linked from the news feed', async () => {
+  const { news, calls } = harness({ now: '2026-12-15T04:00:00Z' });
+  const item = await news.getNewsItem('devfest-qena-2026');
+  assert.equal(calls.sources + calls.archive, 0, 'article details do not depend on an upstream feed');
+  assert.equal(item.isOriginal, true);
+  assert.equal(item.isNaqada, false, 'the event takes place in Qena city');
+  assert.match(item.editorialBody, /١٢ ظهرًا إلى ٦ مساءً/);
+  assert.equal(new URL(item.referenceUrl).hostname, 'gdg.community.dev');
+  const cover = readFileSync(new URL('../public' + item.imageUrl, import.meta.url));
+  assert.equal(cover.toString('ascii', 8, 12), 'WEBP');
+  assert.ok((await news.getLatestNews()).items.some(story => story.id === item.id));
 });

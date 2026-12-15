@@ -3,6 +3,7 @@ import { unstable_cache } from 'next/cache';
 import { normalizeArabic } from './site';
 import { extractPublisherArticle, isOriginalBrief } from './news-article';
 import { localNewsBriefs } from './news-editorial';
+import { localNewsAnnouncements } from './news-local-announcements';
 import { getPublicCurated } from './auth/moderator';
 import { SUPABASE_URL, restHeaders } from './auth/supabase-rest';
 import { publicContentTag, PUBLIC_CONTENT_TTL } from './public-content-cache';
@@ -19,6 +20,7 @@ export type ExternalNewsItem = {
   url: string;
   source: string;
   sourceUrl: string;
+  referenceUrl?: string;
   publishedAt: string;
   imageUrl: string | null;
   imageAlt: string;
@@ -506,7 +508,7 @@ async function loadLiveNews(): Promise<NewsFeedResult> {
     }));
 
   return {
-    items: [...originals, ...external],
+    items: [...localNewsAnnouncements, ...originals, ...external],
     checkedAt: sources.checkedAt,
     successfulFeeds: sources.successfulFeeds,
     totalFeeds: sources.totalFeeds,
@@ -568,6 +570,8 @@ async function legacyNewsItem(id: string): Promise<ExternalNewsItem | null> {
 
 export const getNewsItem = cache(async (id: string): Promise<ExternalNewsItem | null> => {
   if (!/^[a-z0-9-]{3,90}$/i.test(id)) return null;
+  const localAnnouncement = localNewsAnnouncements.find(item => item.id === id);
+  if (localAnnouncement) return localAnnouncement;
   let snapshot;
   try { snapshot = await getNewsSnapshot(id); }
   catch {

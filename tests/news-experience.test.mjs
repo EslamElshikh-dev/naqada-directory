@@ -61,8 +61,8 @@ test('news previews preserve attribution and send readers to the original publis
   assert.ok(storyPage.includes('href={item.url}'));
   assert.ok(storyPage.includes('getExpandedNewsBody(item)'));
   assert.ok(!newsPage.includes('href={item.url}'));
-  assert.ok(storyPage.includes('الحقوق لـ {item.source}'));
-  assert.ok(storyPage.includes('isBasedOn: item.isOriginal ? undefined : item.url'));
+  assert.ok(storyPage.includes('الحقوق لـ ${item.source}'));
+  assert.ok(storyPage.includes('isBasedOn: item.isOriginal ? item.referenceUrl : item.url'));
 });
 
 test('temporary story previews defer indexing authority to the original article', () => {

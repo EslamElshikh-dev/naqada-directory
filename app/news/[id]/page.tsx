@@ -32,7 +32,9 @@ export async function generateMetadata({ params }: StoryPageProps): Promise<Meta
   const { id } = await params;
   const item = await getNewsItem(id);
   if (!item) return { robots: { index: false, follow: true } };
-  const shareImage = `${siteConfig.url}/news/${item.id}/opengraph-image?v=2`;
+  const shareImage = item.isOriginal && item.imageUrl
+    ? new URL(item.imageUrl, siteConfig.url).href
+    : `${siteConfig.url}/news/${item.id}/opengraph-image?v=2`;
 
   return {
     title: item.title,
@@ -124,11 +126,11 @@ export default async function NewsStoryPage({ params }: StoryPageProps) {
         description: item.description,
         url: previewUrl,
         inLanguage: 'ar-EG',
-        isBasedOn: item.isOriginal ? undefined : item.url,
+        isBasedOn: item.isOriginal ? item.referenceUrl : item.url,
         primaryImageOfPage: item.imageUrl ? {
           '@type': 'ImageObject',
-          url: item.imageUrl,
-          caption: `صورة الخبر من ${item.source}`,
+          url: new URL(item.imageUrl, siteConfig.url).href,
+          caption: item.isOriginal ? item.imageAlt : `صورة الخبر من ${item.source}`,
         } : undefined,
       },
       {
@@ -162,13 +164,17 @@ export default async function NewsStoryPage({ params }: StoryPageProps) {
 
         <div className={`shell ${styles.layout}`}>
           <div className={styles.mainColumn}>
-            {!item.isOriginal ? <figure className={styles.figure}>
+            {!item.isOriginal || item.imageUrl ? <figure className={styles.figure}>
               <NewsImage src={item.imageUrl} alt={item.imageAlt} priority sizes="(max-width: 900px) calc(100vw - 28px), 790px" />
-              <figcaption>صورة الخبر كما قدمها المصدر · الحقوق لـ {item.source}</figcaption>
+              <figcaption>{item.isOriginal ? 'تصميم توضيحي مستوحى من قنا · دليل نقادة' : `صورة الخبر كما قدمها المصدر · الحقوق لـ ${item.source}`}</figcaption>
             </figure> : null}
 
             {item.isOriginal || item.editorialBody ? <StorySummary item={item} /> :
               <Suspense fallback={<StorySummary item={item} />}><ExpandedStorySummary item={item} /></Suspense>}
+            {item.referenceUrl ? <section className={styles.sourceCard} aria-label="مرجع الخبر">
+              <span>مرجع الخبر</span>
+              <a className={styles.sourcePrimary} href={item.referenceUrl} target="_blank" rel="noopener noreferrer external">التفاصيل والتسجيل وموقع القاعة على صفحة الفعالية الرسمية <b aria-hidden="true">↗</b></a>
+            </section> : null}
             <NewsShare title={item.title} url={previewUrl} />
           </div>
 
